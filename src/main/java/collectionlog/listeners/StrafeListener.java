@@ -13,9 +13,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -39,7 +39,7 @@ public class StrafeListener implements Listener {
     private final Map<UUID, Long> airborneTime = new HashMap<>();
     private final Map<UUID, Vector> playerMovementDirection = new HashMap<>();
     private final Map<UUID, Long> lastMovementUpdate = new HashMap<>();
-    private final Map<UUID, Long> lastBlockInteraction = new HashMap<>();
+    private final Map<UUID, Long> lastOtherUse = new HashMap<>();
 
     // Interactable blocks that prevent strafing
     private static final Set<Material> INTERACTABLE_BLOCKS = Set.of(
@@ -86,10 +86,11 @@ public class StrafeListener implements Listener {
     );
 
     /**
-     * How long to keep suppressing strafe after a block interaction. Holding right-click on a door
-     * repeats the click every few ticks, and once the door swings open those clicks hit air.
+     * How long to keep suppressing strafe after right-click was used for something else. Holding
+     * right-click repeats the click every few ticks, so without this a strafe would trigger once a
+     * door swings open or the last bite of food fills the hunger bar.
      */
-    private static final long BLOCK_INTERACTION_GRACE_MS = 400;
+    private static final long OTHER_USE_GRACE_MS = 400;
 
     public StrafeListener(CollectionLogPlugin plugin, StrafeManager strafeManager) {
         this.plugin = plugin;
@@ -141,11 +142,6 @@ public class StrafeListener implements Listener {
             return;
         }
 
-        // The off-hand fires its own event; only a sword in the main hand may strafe
-        if (event.getHand() != EquipmentSlot.HAND) {
-            return;
-        }
-
         Player player = event.getPlayer();
         UUID playerId = player.getUniqueId();
         ItemStack item = event.getItem();
@@ -163,7 +159,7 @@ public class StrafeListener implements Listener {
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
             Block clickedBlock = event.getClickedBlock();
             if (clickedBlock != null && isInteractable(clickedBlock.getType())) {
-                lastBlockInteraction.put(playerId, System.currentTimeMillis());
+                lastOtherUse.put(playerId, System.currentTimeMillis());
                 return; // Allow block interaction, don't strafe
             }
         }
@@ -172,19 +168,19 @@ public class StrafeListener implements Listener {
         RayTraceResult rayTrace = player.rayTraceBlocks(5.0);
         if (rayTrace != null && rayTrace.getHitBlock() != null) {
             if (isInteractable(rayTrace.getHitBlock().getType())) {
-                lastBlockInteraction.put(playerId, System.currentTimeMillis());
+                lastOtherUse.put(playerId, System.currentTimeMillis());
                 return; // Block interaction takes priority
             }
         }
 
-        // Still holding right-click from opening a door, chest, etc.
-        Long lastInteraction = lastBlockInteraction.get(playerId);
+        // Still holding right-click from opening a door, eating, etc.
+        Long lastInteraction = lastOtherUse.get(playerId);
         if (lastInteraction != null) {
-            if (System.currentTimeMillis() - lastInteraction < BLOCK_INTERACTION_GRACE_MS) {
-                lastBlockInteraction.put(playerId, System.currentTimeMillis());
+            if (System.currentTimeMillis() - lastInteraction < OTHER_USE_GRACE_MS) {
+                lastOtherUse.put(playerId, System.currentTimeMillis());
                 return;
             }
-            lastBlockInteraction.remove(playerId);
+            lastOtherUse.remove(playerId);
         }
 
         // The click is meant for the off-hand item (shield, food, torch, ...)
@@ -212,6 +208,11 @@ public class StrafeListener implements Listener {
         performStrafe(player);
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onItemConsume(PlayerItemConsumeEvent event) {
+        lastOtherUse.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
+    }
+
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
@@ -219,7 +220,7 @@ public class StrafeListener implements Listener {
         airborneTime.remove(playerId);
         playerMovementDirection.remove(playerId);
         lastMovementUpdate.remove(playerId);
-        lastBlockInteraction.remove(playerId);
+        lastOtherUse.remove(playerId);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
