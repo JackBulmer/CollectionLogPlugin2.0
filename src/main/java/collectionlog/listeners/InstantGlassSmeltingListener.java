@@ -1,7 +1,6 @@
 package collectionlog.listeners;
 
 import collectionlog.CollectionLogPlugin;
-import collectionlog.database.dao.BlockOwnershipDAO;
 import collectionlog.perks.PerkManager;
 import collectionlog.utils.GriefPreventionUtil;
 import org.bukkit.GameMode;
@@ -33,20 +32,19 @@ import java.util.UUID;
  *   <li>Player must have the perk unlocked <em>and</em> enabled.</li>
  *   <li>Player must be using a shovel (any tier).</li>
  *   <li>Player must not be in Creative mode.</li>
- *   <li>Block must not be player-placed (not in {@link BlockOwnershipDAO}).</li>
  *   <li>Player must have GriefPrevention break permission for the location.</li>
  * </ul>
+ *
+ * <p>Works on both natural and player-placed sand.
  */
 public class InstantGlassSmeltingListener implements Listener {
 
     private static final String PERK_ID = "instant_glass_smelting";
 
     private final PerkManager perkManager;
-    private final BlockOwnershipDAO blockOwnershipDAO;
 
     public InstantGlassSmeltingListener(CollectionLogPlugin plugin) {
         this.perkManager = plugin.getPerkManager();
-        this.blockOwnershipDAO = plugin.getBlockOwnershipDAO();
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -74,11 +72,6 @@ public class InstantGlassSmeltingListener implements Listener {
         // Must use a shovel
         ItemStack tool = player.getInventory().getItemInMainHand();
         if (!isShovel(tool.getType())) {
-            return;
-        }
-
-        // Check if block is player-placed (skip if owned)
-        if (blockOwnershipDAO.getOwner(block.getLocation()) != null) {
             return;
         }
 
@@ -125,10 +118,6 @@ public class InstantGlassSmeltingListener implements Listener {
 
         UUID playerId = player.getUniqueId();
         if (!perkManager.hasUnlocked(playerId, PERK_ID) || !perkManager.isEnabled(playerId, PERK_ID)) {
-            return false;
-        }
-
-        if (blockOwnershipDAO.getOwner(block.getLocation()) != null) {
             return false;
         }
 
