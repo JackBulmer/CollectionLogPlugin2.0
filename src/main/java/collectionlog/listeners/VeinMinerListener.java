@@ -131,7 +131,7 @@ public class VeinMinerListener implements Listener {
      * so only the additional connected blocks are broken here.
      */
     private void mineVein(Player player, Block originBlock, ItemStack tool) {
-        Material oreType = originBlock.getType();
+        String oreFamily = getOreFamily(originBlock.getType());
         Set<Location> visited = new HashSet<>();
         Queue<Block> queue = new LinkedList<>();
         List<Block> veinBlocks = new ArrayList<>();
@@ -152,7 +152,8 @@ public class VeinMinerListener implements Listener {
                 }
                 visited.add(adjacentLoc);
 
-                if (adjacent.getType() != oreType) {
+                Material adjacentType = adjacent.getType();
+                if (!isOreBlock(adjacentType) || !getOreFamily(adjacentType).equals(oreFamily)) {
                     continue;
                 }
 
@@ -160,7 +161,7 @@ public class VeinMinerListener implements Listener {
                     continue;
                 }
 
-                if (!GriefPreventionUtil.canBreak(player, adjacentLoc, oreType)) {
+                if (!GriefPreventionUtil.canBreak(player, adjacentLoc, adjacentType)) {
                     continue;
                 }
 
@@ -296,6 +297,15 @@ public class VeinMinerListener implements Listener {
                 || material == Material.RAW_IRON_BLOCK
                 || material == Material.RAW_GOLD_BLOCK
                 || material == Material.RAW_COPPER_BLOCK;
+    }
+
+    /**
+     * Returns a key shared by the stone and deepslate variants of an ore, so a vein
+     * crossing the deepslate boundary is treated as one vein.
+     */
+    private String getOreFamily(Material ore) {
+        String name = ore.name();
+        return name.startsWith("DEEPSLATE_") ? name.substring("DEEPSLATE_".length()) : name;
     }
 
     private boolean isPickaxe(Material material) {
