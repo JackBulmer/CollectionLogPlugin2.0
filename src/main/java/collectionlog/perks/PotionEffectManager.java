@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -48,7 +49,7 @@ public class PotionEffectManager implements Listener {
 
     /**
      * Applies every potion-effect perk that is currently active for the player.
-     * Called on player join and whenever a new perk is unlocked mid-session.
+     * Called on player join, after respawning and whenever a new perk is unlocked mid-session.
      */
     public void applyPermanentEffects(Player player) {
         UUID playerId = player.getUniqueId();
@@ -94,7 +95,21 @@ public class PotionEffectManager implements Listener {
         }
     }
 
-    // ─── Event handler ────────────────────────────────────────────────────────
+    // ─── Event handlers ───────────────────────────────────────────────────────
+
+    /**
+     * Death clears all potion effects, so reapply the active perks after respawning.
+     */
+    @EventHandler
+    public void onPlayerRespawn(PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        // Delay one tick so the player is fully respawned before effects are applied
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline()) {
+                applyPermanentEffects(player);
+            }
+        }, 1L);
+    }
 
     /**
      * Detects when Bad Omen is converted to Raid Omen or Trial Omen and
