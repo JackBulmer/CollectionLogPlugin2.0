@@ -30,7 +30,8 @@ public class SilkTouchObtainableListener implements Listener {
     private static final Set<Material> SILK_TOUCH_OBTAINABLE = new HashSet<>(Set.of(
             Material.BUDDING_AMETHYST,
             Material.REINFORCED_DEEPSLATE,
-            Material.DIRT_PATH
+            Material.DIRT_PATH,
+            Material.FROGSPAWN
     ));
 
     public SilkTouchObtainableListener(CollectionLogPlugin plugin) {
