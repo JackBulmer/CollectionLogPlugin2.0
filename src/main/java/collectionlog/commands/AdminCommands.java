@@ -3,7 +3,6 @@ package collectionlog.commands;
 import collectionlog.CollectionLogPlugin;
 import collectionlog.collections.CollectionDefinition;
 import collectionlog.collections.SubCollectionDefinition;
-import collectionlog.debug.ContainerDebugReport;
 import collectionlog.debug.DebugItemListener;
 import collectionlog.database.dao.PlayerCollectionDAO;
 import collectionlog.managers.ProgressTrackingManager;
@@ -72,7 +71,6 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
                 case "resethealth" -> handleResetHealth(sender, args);
                 case "teleport" -> handleTeleportAdmin(sender, args);
                 case "debugitem" -> handleDebugItem(sender);
-                case "debugcontainer" -> handleDebugContainer(sender);
                 default -> {
                     sendHelp(sender);
                     yield true;
@@ -647,16 +645,6 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private boolean handleDebugContainer(CommandSender sender) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cThis command can only be used by players.");
-            return true;
-        }
-
-        new ContainerDebugReport(plugin).send(player);
-        return true;
-    }
-
     /**
      * Reset a player's health to 20 and optionally reset collections that award extra hearts.
      *
@@ -790,8 +778,6 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         sender.sendMessage("§7  - Reset player's max health to 20 and revoke extra heart collections");
         sender.sendMessage("§e/cl debugitem");
         sender.sendMessage("§7  - Toggle debug mode to inspect item signatures (click items to see metadata)");
-        sender.sendMessage("§e/cl debugcontainer");
-        sender.sendMessage("§7  - Show whether the container you are looking at counts as player-placed or natural");
     }
 
     @Override
@@ -801,7 +787,7 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
-            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "debugitem", "debugcontainer"));
+            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "debugitem"));
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("collection")) {

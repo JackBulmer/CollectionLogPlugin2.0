@@ -8,14 +8,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
 /**
  * Tracks items dropped from player inventories.
- * Prevents anyone, including the player who dropped them, from getting collection credit.
+ * Prevents other players from getting collection credit when picking them up.
  */
 public class PlayerDropItemListener implements Listener {
     private static final double DEATH_DROP_SEARCH_RADIUS = 2.5;
@@ -32,20 +31,13 @@ public class PlayerDropItemListener implements Listener {
     public void onPlayerDropItem(PlayerDropItemEvent event) {
         Player player = event.getPlayer();
 
-        itemTrackingManager.markPlayerDropped(event.getItemDrop());
+        // Track this item as belonging to the player who dropped it
+        itemTrackingManager.trackItem(event.getItemDrop(), player.getUniqueId());
 
         if (plugin.getConfig().getBoolean("plugin.debug", false)) {
             plugin.getLogger().info(player.getName() + " dropped "
                     + event.getItemDrop().getItemStack().getType() + " x"
                     + event.getItemDrop().getItemStack().getAmount());
-        }
-    }
-
-    /** If a natural drop merges into a player's, the stack keeps the credit the natural drop deserves. */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onItemMerge(ItemMergeEvent event) {
-        if (!itemTrackingManager.isPlayerDropped(event.getEntity())) {
-            itemTrackingManager.unmark(event.getTarget());
         }
     }
 
@@ -70,7 +62,7 @@ public class PlayerDropItemListener implements Listener {
                             DEATH_DROP_SEARCH_RADIUS
                     ).forEach(entity -> {
                         if (entity instanceof Item itemEntity && !itemEntity.isDead()) {
-                            itemTrackingManager.markPlayerDropped(itemEntity);
+                            itemTrackingManager.trackItem(itemEntity, player.getUniqueId());
                         }
                     });
 

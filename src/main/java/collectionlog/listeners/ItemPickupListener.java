@@ -14,14 +14,17 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemDespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.UUID;
+
 /**
- * Gives collection credit for items picked up from the ground.
- * Items dropped by a player, including your own, can be picked up but never give credit.
+ * Tracks item pickups to prevent collection credit theft.
+ * Players CAN pick up items, but won't get credit if they didn't earn them.
  */
 public class ItemPickupListener implements Listener {
     private final CollectionLogPlugin plugin;
@@ -46,14 +49,44 @@ public class ItemPickupListener implements Listener {
             return;
         }
 
-        boolean playerDropped = itemTrackingManager.isPlayerDropped(event.getItem());
-        if (plugin.getConfig().getBoolean("plugin.debug", false)) {
-            plugin.getLogger().info(picker.getName() + " picked up " + event.getItem().getItemStack().getType()
-                    + (playerDropped ? " dropped by a player (no collection credit)" : " (collection credit)"));
+        UUID dropper = itemTrackingManager.getDropper(event.getItem());
+        boolean shouldTrackCollectionCredit = false;
+        if (dropper == null) {
+            shouldTrackCollectionCredit = true;
+            if (plugin.getConfig().getBoolean("plugin.debug", false)) {
+                plugin.getLogger().info(picker.getName() + " picked up natural item (will get collection credit)");
+            }
+        } else if (!dropper.equals(picker.getUniqueId())) {
+            // Pickup is allowed; only credit is denied in later collection-processing phases.
+            if (plugin.getConfig().getBoolean("plugin.debug", false)) {
+                plugin.getLogger().info(picker.getName() + " picked up item from " + dropper
+                        + " (will not get collection credit)");
+            }
+        } else {
+            shouldTrackCollectionCredit = true;
+            if (plugin.getConfig().getBoolean("plugin.debug", false)) {
+                plugin.getLogger().info(picker.getName() + " picked up their own item (will get collection credit)");
+            }
         }
 
-        if (!playerDropped) {
+        if (shouldTrackCollectionCredit) {
             trackCollectionProgress(picker, event.getItem().getItemStack());
+        }
+
+        // Clean up tracking immediately after pickup
+        itemTrackingManager.untrack(event.getItem());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onItemDespawn(ItemDespawnEvent event) {
+        if (!itemTrackingManager.isTracked(event.getEntity())) {
+            return;
+        }
+
+        itemTrackingManager.untrack(event.getEntity());
+
+        if (plugin.getConfig().getBoolean("plugin.debug", false)) {
+            plugin.getLogger().info("Item despawned, removed from tracking");
         }
     }
 
