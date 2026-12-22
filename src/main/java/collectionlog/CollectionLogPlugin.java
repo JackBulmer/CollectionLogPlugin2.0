@@ -1,5 +1,6 @@
 package collectionlog;
 
+import collectionlog.anticheat.ContainerOriginChecker;
 import collectionlog.anticheat.ContainerTrackingManager;
 import collectionlog.anticheat.ItemTrackingManager;
 import collectionlog.collections.CollectionDefinition;
@@ -60,6 +61,7 @@ import collectionlog.perks.PotionEffectManager;
 import collectionlog.perks.ExtraHeartsManager;
 import collectionlog.perks.enderchest.LargerEnderChestListener;
 import collectionlog.perks.enderchest.LargerEnderChestManager;
+import collectionlog.listeners.*;
 import collectionlog.crafting.CustomCraftingListener;
 import collectionlog.crafting.CustomRecipeManager;
 import collectionlog.managers.ProgressTrackingManager;
@@ -90,6 +92,7 @@ public class CollectionLogPlugin extends JavaPlugin {
     private ContainerItemDAO containerItemDAO;
     private ItemTrackingManager itemTrackingManager;
     private ContainerTrackingManager containerTrackingManager;
+    private ContainerOriginChecker containerOriginChecker;
     private CollectionLoader collectionLoader;
     private SpecialCollectionLoader specialCollectionLoader;
     private InsertCollectionLoader insertCollectionLoader;
@@ -223,6 +226,7 @@ public class CollectionLogPlugin extends JavaPlugin {
 
             // Initialize managers
             itemTrackingManager = new ItemTrackingManager(this);
+            containerOriginChecker = new ContainerOriginChecker(this, blockOwnershipDAO);
             containerTrackingManager = new ContainerTrackingManager(this, containerItemDAO, asyncTaskManager);
             strafeManager = new StrafeManager(this);
             tagManager = new TagManager(this);
@@ -281,6 +285,7 @@ public class CollectionLogPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(new ItemPickupListener(this), this);
             getServer().getPluginManager().registerEvents(new ContainerListener(this), this);
             getServer().getPluginManager().registerEvents(new NaturalContainerTrackingListener(this), this);
+            getServer().getPluginManager().registerEvents(new PlayerPlacedTagCleanupListener(this), this);
             getServer().getPluginManager().registerEvents(new EntityDeathListener(this), this);
             mobHeadDropListener = new MobHeadDropListener(this);
             getServer().getPluginManager().registerEvents(mobHeadDropListener, this);
@@ -552,10 +557,7 @@ public class CollectionLogPlugin extends JavaPlugin {
     public void onDisable() {
         getLogger().info("Shutting down CollectionLogPlugin V2.0...");
 
-        // Clear item tracking
-        if (itemTrackingManager != null) {
-            itemTrackingManager.clearAll();
-        }
+        // Clear container tracking
         if (containerTrackingManager != null) {
             containerTrackingManager.clearCache();
         }
@@ -608,6 +610,10 @@ public class CollectionLogPlugin extends JavaPlugin {
 
     public ContainerItemDAO getContainerItemDAO() {
         return containerItemDAO;
+    }
+
+    public ContainerOriginChecker getContainerOriginChecker() {
+        return containerOriginChecker;
     }
 
     public ContainerTrackingManager getContainerTrackingManager() {
