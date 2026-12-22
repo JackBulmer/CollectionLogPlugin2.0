@@ -21,6 +21,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantInventory;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.UUID;
+
 /**
  * Tracks enchantment-collection progress from non-book enchanted items and anvil upgrades.
  */
@@ -48,8 +50,10 @@ public class EnchantmentTrackingListener implements Listener {
             return;
         }
 
-        // Same rule as ItemPickupListener: anything a player dropped gives no credit
-        if (itemTrackingManager.isPlayerDropped(event.getItem())) {
+        UUID dropper = itemTrackingManager.getDropper(event.getItem());
+        // Mirror ItemPickupListener ownership behavior: if another player dropped this item,
+        // pickup is allowed but collection progress is not awarded to the picker.
+        if (dropper != null && !dropper.equals(player.getUniqueId())) {
             return;
         }
 

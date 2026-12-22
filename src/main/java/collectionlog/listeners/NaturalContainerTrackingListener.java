@@ -1,16 +1,14 @@
 package collectionlog.listeners;
 
 import collectionlog.CollectionLogPlugin;
-import collectionlog.anticheat.ContainerOriginChecker;
-import collectionlog.anticheat.ContainerOriginChecker.Origin;
-import collectionlog.anticheat.ItemTrackingManager;
-import collectionlog.anticheat.PlayerPlacedItemTag;
 import collectionlog.managers.ProgressTrackingManager;
 import collectionlog.utils.CollectionMatcher;
 import collectionlog.utils.EnchantmentCollectionTracker;
 import collectionlog.utils.ItemSignatureHelper;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.minecart.StorageMinecart;
@@ -24,13 +22,12 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 /**
  * Tracks items collected from naturally generated containers using Persistent Data Containers (PDC).
@@ -49,18 +46,15 @@ public class NaturalContainerTrackingListener implements Listener {
     private final CollectionLogPlugin plugin;
     private final CollectionMatcher collectionMatcher;
     private final ProgressTrackingManager progressTrackingManager;
-    private final ItemTrackingManager itemTrackingManager;
-    private final ContainerOriginChecker originChecker;
-    private final PlayerPlacedItemTag itemTag;
-    private final List<PendingClick> pendingClicks = new ArrayList<>();
+    private final NamespacedKey containerKey;
+    private final NamespacedKey itemKey;
 
     public NaturalContainerTrackingListener(CollectionLogPlugin plugin) {
         this.plugin = plugin;
         this.collectionMatcher = plugin.getCollectionMatcher();
         this.progressTrackingManager = plugin.getProgressTrackingManager();
-        this.itemTrackingManager = plugin.getItemTrackingManager();
-        this.originChecker = plugin.getContainerOriginChecker();
-        this.itemTag = new PlayerPlacedItemTag(plugin);
+        this.containerKey = new NamespacedKey(plugin, "player_placed_container");
+        this.itemKey = new NamespacedKey(plugin, "player_placed_item");
     }
 
     // ─── Level 1: Container Tracking ─────────────────────────────────────────
@@ -72,8 +66,12 @@ public class NaturalContainerTrackingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
         Block block = event.getBlock();
-        if (isTrackableContainer(block.getType())) {
-            originChecker.mark(block);
+        if (!isTrackableContainer(block.getType())) {
+            return;
+        }
+        if (block.getState() instanceof Container container) {
+            container.getPersistentDataContainer().set(containerKey, PersistentDataType.BYTE, (byte) 1);
+            container.update();
         }
     }
 
@@ -84,7 +82,7 @@ public class NaturalContainerTrackingListener implements Listener {
     public void onEntityPlace(EntityPlaceEvent event) {
         Entity entity = event.getEntity();
         if (entity instanceof StorageMinecart) {
-            originChecker.mark(entity);
+            entity.getPersistentDataContainer().set(containerKey, PersistentDataType.BYTE, (byte) 1);
         }
     }
 
@@ -107,11 +105,8 @@ public class NaturalContainerTrackingListener implements Listener {
             return;
         }
 
-        finishPendingClicks();
-
-        // Player-placed containers give no credit, so there is nothing to track or tag in them
         Inventory topInventory = event.getView().getTopInventory();
-        if (originChecker.check(topInventory) != Origin.NATURAL) {
+        if (!isTrackableContainerInventory(topInventory)) {
             return;
         }
 
@@ -121,25 +116,24 @@ public class NaturalContainerTrackingListener implements Listener {
         }
 
         InventoryAction action = event.getAction();
+        boolean containerIsPlayerPlaced = isPlayerPlacedContainer(topInventory);
         boolean clickedInContainer = clickedInventory.equals(topInventory);
 
         if (clickedInContainer) {
-            boolean leavesPlayerItem = handleClickInContainer(player, action, event);
-            finishAfterClick(player, topInventory, leavesPlayerItem ? Set.of(event.getSlot()) : Set.of());
+            handleClickInContainer(player, action, event, containerIsPlayerPlaced);
         } else {
             // Shift-click from player inventory → container: tag the item being sent
-            if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-                itemTag.addTo(event.getCurrentItem());
-                finishAfterClick(player, topInventory, Set.of());
+            if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY && !containerIsPlayerPlaced) {
+                ItemStack item = event.getCurrentItem();
+                if (item != null && !item.getType().isAir()) {
+                    markItemAsPlayerPlaced(item);
+                }
             }
         }
     }
 
-    /**
-     * @return true if whatever is in the clicked slot afterwards came from a player
-     */
-    private boolean handleClickInContainer(Player player, InventoryAction action, InventoryClickEvent event) {
-        boolean leavesPlayerItem = false;
+    private void handleClickInContainer(Player player, InventoryAction action,
+                                        InventoryClickEvent event, boolean containerIsPlayerPlaced) {
         ItemStack containerItem = event.getCurrentItem();
 
         // Taking an item out of the container.
@@ -150,26 +144,26 @@ public class NaturalContainerTrackingListener implements Listener {
                  MOVE_TO_OTHER_INVENTORY,
                  HOTBAR_SWAP, HOTBAR_MOVE_AND_READD,
                  COLLECT_TO_CURSOR,
-                 DROP_ALL_SLOT, DROP_ONE_SLOT,
                  SWAP_WITH_CURSOR -> true;
             default -> false;
         };
 
         if (isTakeAction && containerItem != null && !containerItem.getType().isAir()) {
-            if (itemTag.removeFrom(containerItem)) {
-                // Untagged now so it stacks as it is taken; anything left behind is tagged again
-                leavesPlayerItem = true;
-            } else {
-                trackCollection(player, containerItem);
-                if (containerItem.getType() != Material.ENCHANTED_BOOK) {
-                    EnchantmentCollectionTracker.trackEnchantments(
-                            plugin,
-                            collectionMatcher,
-                            progressTrackingManager,
-                            player,
-                            containerItem,
-                            false,
-                            "natural container");
+            if (!containerIsPlayerPlaced) {
+                if (isItemPlayerPlaced(containerItem)) {
+                    removePlayerPlacedTag(containerItem);
+                } else {
+                    trackCollection(player, containerItem);
+                    if (containerItem.getType() != Material.ENCHANTED_BOOK) {
+                        EnchantmentCollectionTracker.trackEnchantments(
+                                plugin,
+                                collectionMatcher,
+                                progressTrackingManager,
+                                player,
+                                containerItem,
+                                false,
+                                "natural container");
+                    }
                 }
             }
         }
@@ -182,22 +176,25 @@ public class NaturalContainerTrackingListener implements Listener {
             default -> false;
         };
 
-        if (isPlaceAction) {
-            itemTag.addTo(event.getCursor());
-            leavesPlayerItem = true;
+        if (isPlaceAction && !containerIsPlayerPlaced) {
+            ItemStack cursor = event.getCursor();
+            if (cursor != null && !cursor.getType().isAir()) {
+                markItemAsPlayerPlaced(cursor);
+            }
         }
 
-        // For HOTBAR_SWAP the hotbar (or off-hand) item goes into the container slot – tag it.
+        // For HOTBAR_SWAP the hotbar item goes into the container slot – tag it.
         // (HOTBAR_SWAP is already in isTakeAction to track the container item leaving;
         //  this block handles the other direction: the hotbar item entering the container.)
-        if (action == InventoryAction.HOTBAR_SWAP) {
+        if (action == InventoryAction.HOTBAR_SWAP && !containerIsPlayerPlaced) {
             int hotbarSlot = event.getHotbarButton();
             if (hotbarSlot >= 0) {
-                itemTag.addTo(event.getView().getBottomInventory().getItem(hotbarSlot));
+                ItemStack hotbarItem = event.getView().getBottomInventory().getItem(hotbarSlot);
+                if (hotbarItem != null && !hotbarItem.getType().isAir()) {
+                    markItemAsPlayerPlaced(hotbarItem);
+                }
             }
-            leavesPlayerItem = true;
         }
-        return leavesPlayerItem;
     }
 
     /**
@@ -210,34 +207,54 @@ public class NaturalContainerTrackingListener implements Listener {
             return;
         }
 
-        finishPendingClicks();
-
         Inventory topInventory = event.getView().getTopInventory();
-        if (originChecker.check(topInventory) != Origin.NATURAL) {
+        if (!isTrackableContainerInventory(topInventory)) {
+            return;
+        }
+        if (isPlayerPlacedContainer(topInventory)) {
             return;
         }
 
         int topSize = topInventory.getSize();
-        Set<Integer> containerSlots = event.getRawSlots().stream()
-                .filter(slot -> slot < topSize)
-                .collect(Collectors.toSet());
-        if (!containerSlots.isEmpty()) {
-            // The server ignores changes made to the dragged items during the event, so tag them after
-            finishAfterClick((Player) event.getWhoClicked(), topInventory, containerSlots);
+        boolean dragsIntoContainer = event.getRawSlots().stream().anyMatch(slot -> slot < topSize);
+        if (!dragsIntoContainer) {
+            return;
+        }
+
+        // Tag each item distributed into a container slot
+        event.getNewItems().forEach((rawSlot, item) -> {
+            if (rawSlot < topSize && item != null && !item.getType().isAir()) {
+                markItemAsPlayerPlaced(item);
+            }
+        });
+
+        // Tag the remaining cursor as well (items not yet placed keep the association)
+        ItemStack cursor = event.getCursor();
+        if (cursor != null && !cursor.getType().isAir()) {
+            markItemAsPlayerPlaced(cursor);
         }
     }
 
     /**
-     * Tags items that a hopper or dropper moves into a natural container, so a player taking them out
-     * does not receive collection credit. Items moved anywhere else
-     * lose the tag, so they stack normally.
+     * Tags items transferred by hoppers or droppers when either the source or destination is a
+     * player-placed container.
+     *
+     * <p>This prevents two exploitation paths:</p>
+     * <ul>
+     *   <li>Natural → player-placed: item is tagged because the destination is player-placed.</li>
+     *   <li>Player-placed → natural: item is tagged because the source is player-placed, so a
+     *       player taking it from the natural container does not receive collection credit.</li>
+     * </ul>
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInventoryMoveItem(InventoryMoveItemEvent event) {
-        if (originChecker.check(event.getDestination()) == Origin.NATURAL) {
-            itemTag.addTo(event.getItem());
-        } else {
-            itemTag.removeFrom(event.getItem());
+        Inventory source = event.getSource();
+        Inventory destination = event.getDestination();
+        if (!isTrackableContainerInventory(destination)) {
+            return;
+        }
+        if (isPlayerPlacedContainer(source) || isPlayerPlacedContainer(destination)) {
+            markItemAsPlayerPlaced(event.getItem());
         }
     }
 
@@ -245,8 +262,7 @@ public class NaturalContainerTrackingListener implements Listener {
     public void onEntityPickupItem(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)
                 || collectionMatcher == null
-                || progressTrackingManager == null
-                || itemTrackingManager.isPlayerDropped(event.getItem())) {
+                || progressTrackingManager == null) {
             return;
         }
 
@@ -271,39 +287,68 @@ public class NaturalContainerTrackingListener implements Listener {
         }
     }
 
-    /** Containers that are marked when a player places them. */
     private boolean isTrackableContainer(Material material) {
         return switch (material) {
-            case BARREL, HOPPER, DISPENSER, DROPPER, DECORATED_POT -> true;
-            default -> originChecker.isChest(material);
+            case CHEST, BARREL, HOPPER, DISPENSER, DROPPER, DECORATED_POT -> true;
+            default -> false;
         };
     }
 
-    /**
-     * Corrects the tags once the server has finished moving items: the tag belongs on player items in
-     * the container, and on nothing the player is carrying. Without this, items that didn't fit in the
-     * container would stay tagged and stop stacking.
-     */
-    private void finishAfterClick(Player player, Inventory container, Set<Integer> playerItemSlots) {
-        pendingClicks.add(new PendingClick(player, container, playerItemSlots));
-        plugin.getServer().getScheduler().runTask(plugin, this::finishPendingClicks);
-    }
-
-    private void finishPendingClicks() {
-        List<PendingClick> clicks = List.copyOf(pendingClicks);
-        pendingClicks.clear();
-        for (PendingClick click : clicks) {
-            for (int slot : click.playerItemSlots()) {
-                ItemStack item = click.container().getItem(slot);
-                if (item != null && !item.getType().isAir() && !itemTag.isOn(item)) {
-                    itemTag.addTo(item);
-                    click.container().setItem(slot, item);
-                }
-            }
-            itemTag.removeFromCarried(click.player());
+    private boolean isTrackableContainerInventory(Inventory inventory) {
+        if (inventory == null) {
+            return false;
         }
+        return switch (inventory.getType()) {
+            case CHEST, BARREL, HOPPER, DISPENSER, DROPPER, DECORATED_POT -> true;
+            default -> false;
+        };
     }
 
-    private record PendingClick(Player player, Inventory container, Set<Integer> playerItemSlots) {
+    private boolean isPlayerPlacedContainer(Inventory inventory) {
+        if (inventory == null) {
+            return false;
+        }
+        InventoryHolder holder = inventory.getHolder();
+
+        if (holder instanceof Container container) {
+            return container.getPersistentDataContainer().has(containerKey, PersistentDataType.BYTE);
+        }
+
+        if (holder instanceof StorageMinecart minecart) {
+            return minecart.getPersistentDataContainer().has(containerKey, PersistentDataType.BYTE);
+        }
+
+        return false;
+    }
+
+    private void markItemAsPlayerPlaced(ItemStack item) {
+        if (item == null || item.getType().isAir()) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return;
+        }
+        meta.getPersistentDataContainer().set(itemKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+    }
+
+    private void removePlayerPlacedTag(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return;
+        }
+        meta.getPersistentDataContainer().remove(itemKey);
+        item.setItemMeta(meta);
+    }
+
+    private boolean isItemPlayerPlaced(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return false;
+        }
+        return item.getItemMeta().getPersistentDataContainer().has(itemKey, PersistentDataType.BYTE);
     }
 }
