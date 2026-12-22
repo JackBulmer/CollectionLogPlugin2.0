@@ -13,6 +13,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
@@ -20,6 +21,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -37,6 +39,7 @@ public class StrafeListener implements Listener {
     private final Map<UUID, Long> airborneTime = new HashMap<>();
     private final Map<UUID, Vector> playerMovementDirection = new HashMap<>();
     private final Map<UUID, Long> lastMovementUpdate = new HashMap<>();
+    private final Map<UUID, Long> lastOtherUse = new HashMap<>();
 
     // Interactable blocks that prevent strafing
     private static final Set<Material> INTERACTABLE_BLOCKS = Set.of(
@@ -47,34 +50,47 @@ public class StrafeListener implements Listener {
             Material.STONECUTTER, Material.LOOM, Material.CARTOGRAPHY_TABLE, Material.GRINDSTONE,
             Material.BARREL, Material.SHULKER_BOX, Material.HOPPER, Material.DROPPER, Material.DISPENSER,
             Material.LECTERN, Material.BEACON, Material.RESPAWN_ANCHOR,
-            // Doors
-            Material.OAK_DOOR, Material.SPRUCE_DOOR, Material.BIRCH_DOOR, Material.JUNGLE_DOOR,
-            Material.ACACIA_DOOR, Material.DARK_OAK_DOOR, Material.MANGROVE_DOOR, Material.CHERRY_DOOR,
-            Material.BAMBOO_DOOR, Material.CRIMSON_DOOR, Material.WARPED_DOOR, Material.IRON_DOOR,
-            // Trapdoors
-            Material.OAK_TRAPDOOR, Material.SPRUCE_TRAPDOOR, Material.BIRCH_TRAPDOOR,
-            Material.JUNGLE_TRAPDOOR, Material.ACACIA_TRAPDOOR, Material.DARK_OAK_TRAPDOOR,
-            Material.MANGROVE_TRAPDOOR, Material.CHERRY_TRAPDOOR, Material.BAMBOO_TRAPDOOR,
-            Material.CRIMSON_TRAPDOOR, Material.WARPED_TRAPDOOR, Material.IRON_TRAPDOOR,
-            // Fence gates
-            Material.OAK_FENCE_GATE, Material.SPRUCE_FENCE_GATE, Material.BIRCH_FENCE_GATE,
-            Material.JUNGLE_FENCE_GATE, Material.ACACIA_FENCE_GATE, Material.DARK_OAK_FENCE_GATE,
-            Material.MANGROVE_FENCE_GATE, Material.CHERRY_FENCE_GATE, Material.BAMBOO_FENCE_GATE,
-            Material.CRIMSON_FENCE_GATE, Material.WARPED_FENCE_GATE,
-            // Buttons and levers
-            Material.STONE_BUTTON, Material.OAK_BUTTON, Material.SPRUCE_BUTTON, Material.BIRCH_BUTTON,
-            Material.JUNGLE_BUTTON, Material.ACACIA_BUTTON, Material.DARK_OAK_BUTTON,
-            Material.MANGROVE_BUTTON, Material.CHERRY_BUTTON, Material.BAMBOO_BUTTON,
-            Material.CRIMSON_BUTTON, Material.WARPED_BUTTON, Material.POLISHED_BLACKSTONE_BUTTON,
-            Material.LEVER,
+            Material.CRAFTER, Material.BELL, Material.JUKEBOX, Material.NOTE_BLOCK,
+            Material.CHISELED_BOOKSHELF, Material.DECORATED_POT, Material.CAKE, Material.LEVER,
             // Redstone
-            Material.REPEATER, Material.COMPARATOR, Material.DAYLIGHT_DETECTOR,
-            // Beds
-            Material.RED_BED, Material.WHITE_BED, Material.BLACK_BED, Material.BLUE_BED,
-            Material.BROWN_BED, Material.CYAN_BED, Material.GRAY_BED, Material.GREEN_BED,
-            Material.LIGHT_BLUE_BED, Material.LIGHT_GRAY_BED, Material.LIME_BED, Material.MAGENTA_BED,
-            Material.ORANGE_BED, Material.PINK_BED, Material.PURPLE_BED, Material.YELLOW_BED
+            Material.REPEATER, Material.COMPARATOR, Material.DAYLIGHT_DETECTOR
     );
+
+    /**
+     * Name suffixes of interactable block families. Matching by suffix covers every wood type,
+     * copper stage and dye colour, so new variants don't have to be listed one by one.
+     */
+    private static final List<String> INTERACTABLE_SUFFIXES = List.of(
+            "_DOOR", "_TRAPDOOR", "_FENCE_GATE", "_BUTTON", "_BED", "_SIGN",
+            "_SHULKER_BOX", "_CHEST", "_SHELF"
+    );
+
+    /** Off-hand items that do something when right-clicked, regardless of what is being looked at. */
+    private static final Set<Material> USABLE_OFF_HAND_ITEMS = Set.of(
+            Material.SHIELD, Material.BOW, Material.CROSSBOW, Material.TRIDENT, Material.FISHING_ROD,
+            Material.ENDER_PEARL, Material.ENDER_EYE, Material.SNOWBALL, Material.WIND_CHARGE,
+            Material.EGG, Material.BLUE_EGG, Material.BROWN_EGG, Material.EXPERIENCE_BOTTLE,
+            Material.FIREWORK_ROCKET, Material.GOAT_HORN, Material.SPYGLASS, Material.MAP,
+            Material.WRITABLE_BOOK, Material.WRITTEN_BOOK,
+            Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION,
+            // Always consumable, even with a full hunger bar
+            Material.GOLDEN_APPLE, Material.ENCHANTED_GOLDEN_APPLE, Material.CHORUS_FRUIT,
+            Material.SUSPICIOUS_STEW, Material.HONEY_BOTTLE
+    );
+
+    /** Non-block off-hand items that are used on the clicked block. */
+    private static final Set<Material> BLOCK_USE_OFF_HAND_ITEMS = Set.of(
+            Material.BONE_MEAL, Material.FLINT_AND_STEEL, Material.FIRE_CHARGE, Material.REDSTONE,
+            Material.STRING, Material.BRUSH, Material.ITEM_FRAME, Material.GLOW_ITEM_FRAME,
+            Material.PAINTING, Material.ARMOR_STAND, Material.END_CRYSTAL
+    );
+
+    /**
+     * How long to keep suppressing strafe after right-click was used for something else. Holding
+     * right-click repeats the click every few ticks, so without this a strafe would trigger once a
+     * door swings open or the last bite of food fills the hunger bar.
+     */
+    private static final long OTHER_USE_GRACE_MS = 400;
 
     public StrafeListener(CollectionLogPlugin plugin, StrafeManager strafeManager) {
         this.plugin = plugin;
@@ -127,16 +143,23 @@ public class StrafeListener implements Listener {
         }
 
         Player player = event.getPlayer();
+        UUID playerId = player.getUniqueId();
         ItemStack item = event.getItem();
 
         if (item == null || !isSword(item.getType())) {
             return;
         }
 
+        // Leave the click alone when strafe is disabled
+        if (!plugin.getPerkManager().isActive(playerId, "strafe")) {
+            return;
+        }
+
         // Check if player is looking at an interactable block
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
             Block clickedBlock = event.getClickedBlock();
-            if (clickedBlock != null && INTERACTABLE_BLOCKS.contains(clickedBlock.getType())) {
+            if (clickedBlock != null && isInteractable(clickedBlock.getType())) {
+                lastOtherUse.put(playerId, System.currentTimeMillis());
                 return; // Allow block interaction, don't strafe
             }
         }
@@ -144,18 +167,28 @@ public class StrafeListener implements Listener {
         // Additional check: ray trace for nearby interactable blocks
         RayTraceResult rayTrace = player.rayTraceBlocks(5.0);
         if (rayTrace != null && rayTrace.getHitBlock() != null) {
-            if (INTERACTABLE_BLOCKS.contains(rayTrace.getHitBlock().getType())) {
+            if (isInteractable(rayTrace.getHitBlock().getType())) {
+                lastOtherUse.put(playerId, System.currentTimeMillis());
                 return; // Block interaction takes priority
             }
         }
 
-        event.setCancelled(true);
-
-        // Check if strafe perk is enabled
-        UUID playerId = player.getUniqueId();
-        if (!plugin.getPerkManager().isActive(playerId, "strafe")) {
-            return; // Strafe perk is disabled
+        // Still holding right-click from opening a door, eating, etc.
+        Long lastInteraction = lastOtherUse.get(playerId);
+        if (lastInteraction != null) {
+            if (System.currentTimeMillis() - lastInteraction < OTHER_USE_GRACE_MS) {
+                lastOtherUse.put(playerId, System.currentTimeMillis());
+                return;
+            }
+            lastOtherUse.remove(playerId);
         }
+
+        // The click is meant for the off-hand item (shield, food, torch, ...)
+        if (willUseOffHand(player, event.getAction())) {
+            return;
+        }
+
+        event.setCancelled(true);
 
         // Check cooldown
         if (!strafeManager.canStrafe(player)) {
@@ -175,6 +208,11 @@ public class StrafeListener implements Listener {
         performStrafe(player);
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onItemConsume(PlayerItemConsumeEvent event) {
+        lastOtherUse.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
+    }
+
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
@@ -182,6 +220,7 @@ public class StrafeListener implements Listener {
         airborneTime.remove(playerId);
         playerMovementDirection.remove(playerId);
         lastMovementUpdate.remove(playerId);
+        lastOtherUse.remove(playerId);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -194,6 +233,40 @@ public class StrafeListener implements Listener {
         if (strafeManager.hasFallDamageProtection(playerId)) {
             event.setCancelled(true);
         }
+    }
+
+    private static boolean isInteractable(Material material) {
+        if (INTERACTABLE_BLOCKS.contains(material)) {
+            return true;
+        }
+        String name = material.name();
+        return INTERACTABLE_SUFFIXES.stream().anyMatch(name::endsWith);
+    }
+
+    /**
+     * Whether this right-click would use the item in the player's off-hand.
+     */
+    private static boolean willUseOffHand(Player player, Action action) {
+        Material offHand = player.getInventory().getItemInOffHand().getType();
+        if (offHand.isAir()) {
+            return false;
+        }
+
+        String name = offHand.name();
+        if (USABLE_OFF_HAND_ITEMS.contains(offHand)
+                || name.endsWith("BUCKET") || name.endsWith("BUNDLE")
+                || name.endsWith("_BOAT") || name.endsWith("_RAFT")) {
+            return true;
+        }
+
+        if (offHand.isEdible() && player.getFoodLevel() < 20) {
+            return true;
+        }
+
+        // Placing or using something on the block being looked at
+        return action == Action.RIGHT_CLICK_BLOCK
+                && (offHand.isBlock() || BLOCK_USE_OFF_HAND_ITEMS.contains(offHand)
+                || name.endsWith("_SEEDS") || name.endsWith("_SPAWN_EGG") || name.endsWith("MINECART"));
     }
 
     private boolean isSword(Material material) {

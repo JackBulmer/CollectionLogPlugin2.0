@@ -412,6 +412,14 @@ public class MobHeadDropListener implements Listener {
         MOB_HEAD_IDS.put(EntityType.CAVE_SPIDER, "315");
         MOB_HEAD_IDS.put(EntityType.TRADER_LLAMA, "49645");
         MOB_HEAD_IDS.put(EntityType.SKELETON_HORSE, "105331");
+
+        // Newer mobs
+        MOB_HEAD_IDS.put(EntityType.CAMEL_HUSK, "123519");
+        MOB_HEAD_IDS.put(EntityType.COPPER_GOLEM, "123445");
+        MOB_HEAD_IDS.put(EntityType.HAPPY_GHAST, "117418");
+        MOB_HEAD_IDS.put(EntityType.NAUTILUS, "123263");
+        MOB_HEAD_IDS.put(EntityType.PARCHED, "123518");
+        MOB_HEAD_IDS.put(EntityType.ZOMBIE_NAUTILUS, "123260");
     }
 
     // ========== SPAWN EGG MATERIALS ==========
@@ -494,5 +502,12 @@ public class MobHeadDropListener implements Listener {
         SPAWN_EGG_MATERIALS.put(EntityType.TRADER_LLAMA, Material.TRADER_LLAMA_SPAWN_EGG);
         SPAWN_EGG_MATERIALS.put(EntityType.SKELETON_HORSE, Material.SKELETON_HORSE_SPAWN_EGG);
         SPAWN_EGG_MATERIALS.put(EntityType.SNIFFER, Material.SNIFFER_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.CAMEL_HUSK, Material.CAMEL_HUSK_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.COPPER_GOLEM, Material.COPPER_GOLEM_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.HAPPY_GHAST, Material.HAPPY_GHAST_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.NAUTILUS, Material.NAUTILUS_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.PARCHED, Material.PARCHED_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.ZOMBIE_NAUTILUS, Material.ZOMBIE_NAUTILUS_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.ZOGLIN, Material.ZOGLIN_SPAWN_EGG);
     }
 }
