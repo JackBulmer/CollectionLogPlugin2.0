@@ -655,7 +655,7 @@ public class CollectionGUI implements Listener {
 
         double percentage = total == 0 ? 0 : (double) collected / total * 100;
         meta.setCustomModelData(STATS_ICON_CUSTOM_MODEL_DATA);
-        meta.setDisplayName("§b" + displayName);
+        meta.setDisplayName("§b" + GUIHelper.styledName(displayName));
         meta.setLore(List.of(
                 "§7Progress: " + collected + "/" + total,
                 String.format(Locale.ROOT, "§d%.2f%% Complete", percentage)
@@ -853,6 +853,8 @@ public class CollectionGUI implements Listener {
             case "wither of lost souls" -> Material.NETHER_STAR;
             case "ancient warden" -> Material.SCULK_CATALYST; // or ECHO_SHARD, SCULK_CATALYST, etc.
             case "elder dragon" -> Material.DRAGON_EGG; // or DRAGON_EGG, NETHER_STAR, etc.
+            case "slime boss" -> Material.SLIME_BLOCK;
+            case "glitch" -> Material.NETHERITE_HELMET;
             default -> Material.PAPER;
         };
     }

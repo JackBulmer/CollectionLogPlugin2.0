@@ -4,6 +4,7 @@ import collectionlog.CollectionLogPlugin;
 import collectionlog.collections.CollectionDefinition;
 import collectionlog.collections.SubCollectionDefinition;
 import collectionlog.database.dao.PlayerCollectionDAO;
+import collectionlog.gui.GUIHelper;
 import collectionlog.models.PlayerCollectionProgress;
 import collectionlog.models.ProgressResult;
 import org.bukkit.entity.Player;
@@ -38,7 +39,7 @@ public final class ProgressMessageHelper {
         double percentage = progress.getPercentage();
         String message = String.format(
                 "§6✦ §aItem Collection Updated: §b%s §dProgress: %.2f%% (%d/%d)",
-                collection.getName(),
+                GUIHelper.styledName(collection.getName()),
                 percentage,
                 progress.getCollectedItems(),
                 progress.getTotalItems()

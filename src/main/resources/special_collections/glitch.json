@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Glitch Axe",
+    "customModelData": 770601,
+    "material": "NETHERITE_AXE"
+  },
+  {
+    "name": "Glitch Pickaxe",
+    "customModelData": 770601,
+    "material": "NETHERITE_PICKAXE"
+  },
+  {
+    "name": "Glitch Shovel",
+    "customModelData": 770601,
+    "material": "NETHERITE_SHOVEL"
+  },
+  {
+    "name": "Glitch Hoe",
+    "customModelData": 770601,
+    "material": "NETHERITE_HOE"
+  },
+  {
+    "name": "Glitch Sword",
+    "customModelData": 770601,
+    "material": "NETHERITE_SWORD"
+  },
+  {
+    "name": "Glitch Bow",
+    "customModelData": 770601,
+    "material": "BOW"
+  },
+  {
+    "name": "Glitch Fishing Rod",
+    "customModelData": 770601,
+    "material": "FISHING_ROD"
+  },
+  {
+    "name": "Glitch Spear",
+    "customModelData": 770601,
+    "material": "NETHERITE_SPEAR"
+  },
+  {
+    "name": "Glitch Helmet",
+    "customModelData": 770601,
+    "material": "NETHERITE_HELMET"
+  }
+]

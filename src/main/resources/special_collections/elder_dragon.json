@@ -35,8 +35,38 @@
     "material": "FISHING_ROD"
   },
   {
-    "name": "Enderdragon Shield",
-    "customModelData": 5564,
-    "material": "SHIELD"
+    "name": "Enderdragon Spear",
+    "customModelData": 5560,
+    "material": "NETHERITE_SPEAR"
+  },
+  {
+    "name": "Enderdragon Crossbow",
+    "customModelData": 5561,
+    "material": "CROSSBOW"
+  },
+  {
+    "name": "Enderdragon Helmet",
+    "customModelData": 5565,
+    "material": "NETHERITE_HELMET"
+  },
+  {
+    "name": "Enderdragon Chestplate",
+    "customModelData": 5566,
+    "material": "NETHERITE_CHESTPLATE"
+  },
+  {
+    "name": "Enderdragon Leggings",
+    "customModelData": 5567,
+    "material": "NETHERITE_LEGGINGS"
+  },
+  {
+    "name": "Enderdragon Boots",
+    "customModelData": 5568,
+    "material": "NETHERITE_BOOTS"
+  },
+  {
+    "name": "Enderdragon Elytra",
+    "customModelData": 5569,
+    "material": "ELYTRA"
   }
 ]

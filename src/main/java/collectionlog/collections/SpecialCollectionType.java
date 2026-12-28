@@ -14,7 +14,9 @@ public enum SpecialCollectionType {
     TCG("tcg", "TCG", false),
     WITHER_OF_LOST_SOULS("wither_of_lost_souls", "Wither of Lost Souls", true),
     ANCIENT_WARDEN("ancient_warden", "Ancient Warden", true),
-    ELDER_DRAGON("elder_dragon", "Elder Dragon", true);
+    ELDER_DRAGON("elder_dragon", "THE Ender Dragon", true),
+    SLIME_BOSS("slime_boss", "The Gelatinous Cube", true),
+    GLITCH("glitch", "Glitch", true);
 
     private final String jsonFile;
     private final String displayName;
