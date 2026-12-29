@@ -4,7 +4,6 @@ import collectionlog.CollectionLogPlugin;
 import collectionlog.tags.Tag;
 import collectionlog.tags.TagManager;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -87,7 +86,7 @@ public class TagsGUI implements Listener {
             int startIndex = clampedPage * PAGE_SIZE;
             int endIndex = Math.min(startIndex + PAGE_SIZE, tagsToShow.size());
 
-            Inventory inv = Bukkit.createInventory(guiInventoryHolder, INVENTORY_SIZE, ChatColor.GOLD + "Tags");
+            Inventory inv = Bukkit.createInventory(guiInventoryHolder, INVENTORY_SIZE, "\uE115§f\uE120\uE112\uE121");
 
             for (int i = startIndex; i < endIndex; i++) {
                 Tag tag = tagsToShow.get(i);
