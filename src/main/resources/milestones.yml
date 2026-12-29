@@ -297,7 +297,8 @@ collections:
 
   # Boss collections
   slime_boss:
-    perks: []
+    perks:
+      - extra_heart
     tags:
       prefix: []
       suffix: []
