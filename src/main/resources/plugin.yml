@@ -26,7 +26,6 @@ commands:
   tags:
     description: Open the tags selection GUI
     usage: /tags
-    aliases: [tag]
 
   perks:
     description: Open the perks management GUI
