@@ -7,7 +7,6 @@ import collectionlog.perks.PerkRegistry;
 import collectionlog.tags.Tag;
 import collectionlog.tags.TagManager;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -55,8 +54,8 @@ public class PerksGUI implements Listener {
     private static final int BACK_ICON_CUSTOM_MODEL_DATA   = 24001;
     private static final int FILTER_ICON_CUSTOM_MODEL_DATA = 100001;
 
-    private static final String TITLE_MAIN   = ChatColor.DARK_PURPLE + "✦ Perks";
-    private static final String TITLE_POTION = ChatColor.DARK_AQUA   + "✦ Potion Effects";
+    private static final String TITLE_MAIN   = "\uE115§f\uE122\uE112\uE123";
+    private static final String TITLE_POTION = "\uE115§f\uE124\uE112\uE125";
 
     // ── State ─────────────────────────────────────────────────────────────────
 

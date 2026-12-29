@@ -107,7 +107,7 @@ public class InfiniteDyesGUI implements Listener {
         DyeColor selected = selectedColors.getOrDefault(id, DyeColor.WHITE);
         boolean fromPerks = fromPerksMap.getOrDefault(id, false);
 
-        Inventory inv = Bukkit.createInventory(new InfiniteDyesHolder(), INVENTORY_SIZE, "");
+        Inventory inv = Bukkit.createInventory(new InfiniteDyesHolder(), INVENTORY_SIZE, "\uE115§f\uE12A\uE112\uE12B");
 
         // Decorative lime glass pane border around input slot
         ItemStack glassPane = createGlassPaneItem();

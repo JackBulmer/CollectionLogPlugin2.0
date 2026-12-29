@@ -101,7 +101,7 @@ public class GlowingGUI implements Listener {
         boolean glowEnabled = glowingManager.isGlowEnabled(playerId);
         boolean fromPerks = fromPerksMap.getOrDefault(playerId, false);
 
-        Inventory inv = Bukkit.createInventory(new GlowingGuiHolder(), INVENTORY_SIZE, "");
+        Inventory inv = Bukkit.createInventory(new GlowingGuiHolder(), INVENTORY_SIZE, "\uE115§f\uE128\uE112\uE129");
 
         // Color tunic slots (rows 1-2)
         DyeColor[] colors = GlowingManager.getColorOrder();

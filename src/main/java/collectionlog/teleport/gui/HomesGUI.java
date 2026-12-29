@@ -43,7 +43,7 @@ public class HomesGUI implements Listener {
     public void open(Player player) {
         homeManager.getHomes(player.getUniqueId()).thenAccept(homes ->
             plugin.getServer().getScheduler().runTask(plugin, () -> {
-                Inventory inv = Bukkit.createInventory(new HomesGUIHolder(), INVENTORY_SIZE, "§8✦ Homes");
+                Inventory inv = Bukkit.createInventory(new HomesGUIHolder(), INVENTORY_SIZE, "\uE115§f\uE126\uE112\uE127");
 
                 for (int i = 0; i < Math.min(homes.size(), 18); i++) {
                     inv.setItem(i, createHomeItem(homes.get(i)));
