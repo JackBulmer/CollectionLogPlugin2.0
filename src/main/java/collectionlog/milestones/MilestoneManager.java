@@ -1,9 +1,11 @@
 package collectionlog.milestones;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import collectionlog.CollectionLogPlugin;
 import collectionlog.crafting.CustomRecipeManager;
 import collectionlog.database.DatabaseType;
+import collectionlog.gui.GUIHelper;
 import collectionlog.tags.Tag;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -451,6 +453,17 @@ public class MilestoneManager {
             JsonObject display = new JsonObject();
             JsonObject displayIcon = new JsonObject();
             displayIcon.addProperty("id", icon.getKey().toString());
+            Integer modelData = type == MilestoneType.COLLECTION && milestone != null
+                    ? GUIHelper.getIconModelData(milestone.getName()) : null;
+            if (modelData != null) {
+                JsonArray floats = new JsonArray();
+                floats.add(modelData);
+                JsonObject customModelData = new JsonObject();
+                customModelData.add("floats", floats);
+                JsonObject components = new JsonObject();
+                components.add("minecraft:custom_model_data", customModelData);
+                displayIcon.add("components", components);
+            }
             display.add("icon", displayIcon);
 
             JsonObject title = new JsonObject();
@@ -520,7 +533,8 @@ public class MilestoneManager {
         }
 
         Material icon = plugin.getCollectionGUI().getMaterialForCollection(collectionName);
-        if (icon == null || icon == Material.PAPER) {
+        // Paper only makes sense as an icon when it has a custom model
+        if (icon == null || (icon == Material.PAPER && GUIHelper.getIconModelData(collectionName) == null)) {
             return defaultIcon;
         }
         return icon;

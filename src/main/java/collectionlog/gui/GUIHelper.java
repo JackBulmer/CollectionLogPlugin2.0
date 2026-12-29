@@ -40,6 +40,25 @@ public final class GUIHelper {
         };
     }
 
+    /**
+     * Returns the custom model number of a collection's icon, or null if it uses a normal item.
+     */
+    public static Integer getIconModelData(String collectionId) {
+        if (collectionId == null) {
+            return null;
+        }
+        return switch (collectionId.toLowerCase(Locale.ROOT)) {
+            case "tcg" -> TCG_ICON_CMD;
+            case "glitch" -> GLITCH_ICON_CMD;
+            // Boss heads from ServerManager's boss_heads items
+            case "ancient_warden" -> 770801;
+            case "elder_dragon" -> 770802;
+            case "wither_of_lost_souls" -> 770803;
+            case "slime_boss" -> 770804;
+            default -> null;
+        };
+    }
+
     public static ItemStack createCollectionIcon(String collectionId, CollectionDefinition collection, int collected, int total) {
         Material material = resolveCollectionMaterial(collectionId, collection);
         return createCollectionIcon(collectionId, collection, collected, total, material);
@@ -52,11 +71,11 @@ public final class GUIHelper {
             return icon;
         }
 
-        if ("tcg".equalsIgnoreCase(collectionId)) {
-            meta.setCustomModelData(TCG_ICON_CMD);
+        Integer modelData = getIconModelData(collectionId);
+        if (modelData != null) {
+            meta.setCustomModelData(modelData);
         }
         if ("glitch".equalsIgnoreCase(collectionId)) {
-            meta.setCustomModelData(GLITCH_ICON_CMD);
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         }
 
