@@ -38,7 +38,6 @@ import collectionlog.teleport.commands.SetHomeCommand;
 import collectionlog.teleport.commands.SetHubCommand;
 import collectionlog.teleport.commands.TeleportAcceptCommand;
 import collectionlog.teleport.commands.TeleportAdminCommand;
-import collectionlog.teleport.commands.TeleportOverrideCommand;
 import collectionlog.teleport.commands.TeleportRequestCommand;
 import collectionlog.teleport.gui.HomesGUI;
 import collectionlog.database.AsyncTaskManager;
@@ -499,13 +498,6 @@ public class CollectionLogPlugin extends JavaPlugin {
                 TeleportAcceptCommand tpaExec = new TeleportAcceptCommand(this, teleportRequestManager, teleportManager, teleportSettingsManager, teleportValidator);
                 tpaCommand.setExecutor(tpaExec);
                 tpaCommand.setTabCompleter(tpaExec);
-            }
-
-            PluginCommand tpCommand = getCommand("tp");
-            if (tpCommand != null) {
-                TeleportOverrideCommand tpExec = new TeleportOverrideCommand(this, homeManager, teleportManager, teleportSettingsManager, teleportValidator);
-                tpCommand.setExecutor(tpExec);
-                tpCommand.setTabCompleter(tpExec);
             }
 
             PluginCommand hubCommand = getCommand("hub");
