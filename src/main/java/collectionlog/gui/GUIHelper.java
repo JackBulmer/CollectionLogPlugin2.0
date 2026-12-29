@@ -59,6 +59,14 @@ public final class GUIHelper {
             meta.setCustomModelData(GLITCH_ICON_CMD);
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
         }
+        // Boss heads from ServerManager's boss_heads items
+        switch (collectionId.toLowerCase(Locale.ROOT)) {
+            case "ancient_warden" -> meta.setCustomModelData(770801);
+            case "elder_dragon" -> meta.setCustomModelData(770802);
+            case "wither_of_lost_souls" -> meta.setCustomModelData(770803);
+            case "slime_boss" -> meta.setCustomModelData(770804);
+            default -> { }
+        }
 
         double progress = total <= 0 ? 0.0 : (collected * 100.0) / total;
         meta.setDisplayName(ChatColor.AQUA + styledName(collection.getName()) + ChatColor.GRAY + " (" + collected + "/" + total + ")");

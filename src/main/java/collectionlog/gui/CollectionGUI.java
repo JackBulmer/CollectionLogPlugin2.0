@@ -850,10 +850,8 @@ public class CollectionGUI implements Listener {
             case "tcg" -> Material.PAPER;
             case "spawn eggs" -> Material.ZOMBIE_SPAWN_EGG;
             case "happy ghast" -> Material.DRIED_GHAST;
-            case "wither of lost souls" -> Material.NETHER_STAR;
-            case "ancient warden" -> Material.SCULK_CATALYST; // or ECHO_SHARD, SCULK_CATALYST, etc.
-            case "elder dragon" -> Material.DRAGON_EGG; // or DRAGON_EGG, NETHER_STAR, etc.
-            case "slime boss" -> Material.SLIME_BLOCK;
+            // Boss heads: GUIHelper.createCollectionIcon sets the model for each
+            case "wither of lost souls", "ancient warden", "elder dragon", "slime boss" -> Material.PAPER;
             case "glitch" -> Material.NETHERITE_HELMET;
             default -> Material.PAPER;
         };
