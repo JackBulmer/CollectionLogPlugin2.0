@@ -295,6 +295,33 @@ collections:
       prefix: []
       suffix: []
 
+  # Boss collections
+  slime_boss:
+    perks:
+      - extra_heart
+    tags:
+      prefix: []
+      suffix: []
+    toast_message: "The Gelatinous Cube Collection Complete!"
+    announcement_message: "{player} has completed The Gelatinous Cube Collection!"
+
+  glitch:
+    perks: []
+    tags:
+      prefix: []
+      suffix: []
+    toast_message: "§0§kGlitch§r Collection Complete!"
+    announcement_message: "{player} has completed the §0§kGlitch§6§l Collection!"
+
+  elder_dragon:
+    perks:
+      - extra_heart
+    tags:
+      prefix: []
+      suffix: []
+    toast_message: "§5§l§oTHE§r §5Ender Dragon§r Collection Complete!"
+    announcement_message: "{player} has completed §5§l§oTHE§r §5Ender Dragon§6§l Collection!"
+
 # Sub-collection milestones
 sub_collections:
   wood:
