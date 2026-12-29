@@ -34,7 +34,7 @@ import java.util.UUID;
  * Main GUI manager for collection views and navigation.
  */
 public class CollectionGUI implements Listener {
-    private static final String BLANK_TITLE = " ";
+    private static final String BLANK_TITLE = "\uE110§f\uE111\uE112\uE113\uE114";
 
     private static final int INVENTORY_SIZE = 54;
     private static final int MAIN_PAGE_SIZE = 44;
