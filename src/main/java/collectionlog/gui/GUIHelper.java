@@ -23,8 +23,21 @@ import java.util.Locale;
  */
 public final class GUIHelper {
     private static final int TCG_ICON_CMD = 630001;
+    private static final int GLITCH_ICON_CMD = 770601;
 
     private GUIHelper() {
+    }
+
+    /**
+     * Adds special formatting to collection names that have it. Use only for display: the plain name
+     * is what commands and the stats file use.
+     */
+    public static String styledName(String name) {
+        return switch (name) {
+            case "Glitch" -> "§0§kGlitch";
+            case "THE Ender Dragon" -> "§5§l§oTHE §5Ender Dragon";
+            default -> name;
+        };
     }
 
     public static ItemStack createCollectionIcon(String collectionId, CollectionDefinition collection, int collected, int total) {
@@ -42,9 +55,13 @@ public final class GUIHelper {
         if ("tcg".equalsIgnoreCase(collectionId)) {
             meta.setCustomModelData(TCG_ICON_CMD);
         }
+        if ("glitch".equalsIgnoreCase(collectionId)) {
+            meta.setCustomModelData(GLITCH_ICON_CMD);
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        }
 
         double progress = total <= 0 ? 0.0 : (collected * 100.0) / total;
-        meta.setDisplayName(ChatColor.AQUA + collection.getName() + ChatColor.GRAY + " (" + collected + "/" + total + ")");
+        meta.setDisplayName(ChatColor.AQUA + styledName(collection.getName()) + ChatColor.GRAY + " (" + collected + "/" + total + ")");
 
         List<String> lore = new ArrayList<>();
         lore.add(ChatColor.GRAY + "Progress: " + getProgressColor(progress) + String.format(Locale.ROOT, "%.2f%%", progress));
@@ -76,7 +93,7 @@ public final class GUIHelper {
         lore.add(collected
                 ? ChatColor.GREEN + "Collected \u2713"
                 : ChatColor.RED + "Not collected \u2717");
-        lore.add(ChatColor.GRAY + "Collection: " + ChatColor.AQUA + collectionName);
+        lore.add(ChatColor.GRAY + "Collection: " + ChatColor.AQUA + styledName(collectionName));
         lore.add(ChatColor.DARK_GRAY + "Signature: " + itemSignature);
         meta.setLore(lore);
         item.setItemMeta(meta);

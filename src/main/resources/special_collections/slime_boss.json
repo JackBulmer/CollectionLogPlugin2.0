@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Gelatinous Axe",
+    "customModelData": 770001,
+    "material": "NETHERITE_AXE"
+  },
+  {
+    "name": "Gelatinous Pickaxe",
+    "customModelData": 770001,
+    "material": "NETHERITE_PICKAXE"
+  },
+  {
+    "name": "Gelatinous Shovel",
+    "customModelData": 770001,
+    "material": "NETHERITE_SHOVEL"
+  },
+  {
+    "name": "Gelatinous Hoe",
+    "customModelData": 770001,
+    "material": "NETHERITE_HOE"
+  },
+  {
+    "name": "Gelatinous Sword",
+    "customModelData": 770001,
+    "material": "NETHERITE_SWORD"
+  },
+  {
+    "name": "Gelatinous Bow",
+    "customModelData": 770001,
+    "material": "BOW"
+  },
+  {
+    "name": "Gelatinous Fishing Rod",
+    "customModelData": 770001,
+    "material": "FISHING_ROD"
+  },
+  {
+    "name": "Gelatinous Spear",
+    "customModelData": 770001,
+    "material": "NETHERITE_SPEAR"
+  },
+  {
+    "name": "Gelatinous Crossbow",
+    "customModelData": 770001,
+    "material": "CROSSBOW"
+  },
+  {
+    "name": "Gelatinous Helmet",
+    "customModelData": 770001,
+    "material": "NETHERITE_HELMET"
+  },
+  {
+    "name": "Gelatinous Chestplate",
+    "customModelData": 770001,
+    "material": "NETHERITE_CHESTPLATE"
+  },
+  {
+    "name": "Gelatinous Leggings",
+    "customModelData": 770001,
+    "material": "NETHERITE_LEGGINGS"
+  },
+  {
+    "name": "Gelatinous Boots",
+    "customModelData": 770001,
+    "material": "NETHERITE_BOOTS"
+  },
+  {
+    "name": "Gelatinous Elytra",
+    "customModelData": 770001,
+    "material": "ELYTRA"
+  }
+]
