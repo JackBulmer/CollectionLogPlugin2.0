@@ -14,15 +14,15 @@ import java.util.regex.Pattern;
 /**
  * Manages the extra hearts system for players who complete collections.
  * Each "extra_heart" perk adds 2 health points (1 full heart) to the player's max health.
- * Maximum: 4 extra hearts (8 health points).
+ * Maximum: 5 extra hearts (10 health points).
  */
 public class ExtraHeartsManager {
 
     private static final String MODIFIER_NAME = "collectionlog.extra_hearts";
     /** Fixed UUID for the extra hearts modifier so it can be reliably found and replaced. */
     private static final UUID MODIFIER_UUID = UUID.fromString("a3f9c1e2-7b4d-4f8a-b5e6-2d1c9f0a3e7b");
-    /** Maximum number of extra hearts (4 hearts = 8 HP). */
-    private static final int MAX_EXTRA_HEARTS = 4;
+    /** Maximum number of extra hearts (5 hearts = 10 HP). */
+    private static final int MAX_EXTRA_HEARTS = 5;
     /** Health points added per extra heart (1 heart = 2 HP). */
     private static final double HEALTH_PER_HEART = 2.0;
     private static final Pattern UUID_PATTERN = Pattern.compile(
