@@ -96,10 +96,6 @@ commands:
     usage: /tpa [player] [charge-me]
     permission: collectionlog.teleport.accept
 
-  tp:
-    description: Teleport to home or player
-    usage: /tp <home|player>
-
   hub:
     description: Teleport to the server hub
     usage: /hub
