@@ -8,8 +8,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.logging.Level;
 
 public class TeleportSettingsManager {
@@ -66,6 +68,33 @@ public class TeleportSettingsManager {
                 stmt.executeUpdate();
             } catch (SQLException e) {
                 plugin.getLogger().log(Level.SEVERE, "Failed to save teleport settings for " + playerId, e);
+            }
+        });
+    }
+
+    /**
+     * Permanently raises a player's maximum homes by one.
+     *
+     * @return the new maximum, or empty if they are already at the limit. Fails if it could not be saved.
+     */
+    public CompletableFuture<OptionalInt> addMaxHome(UUID playerId) {
+        return CompletableFuture.supplyAsync(() -> {
+            try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+                return HomeLimitDAO.addHome(
+                        conn, plugin.getDatabaseManager().getDatabaseType(), playerId, getConfigDefaults());
+            } catch (SQLException e) {
+                throw new CompletionException(e);
+            }
+        });
+    }
+
+    /** Takes back a home given by {@link #addMaxHome}. */
+    public CompletableFuture<Void> removeMaxHome(UUID playerId) {
+        return CompletableFuture.runAsync(() -> {
+            try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+                HomeLimitDAO.removeHome(conn, playerId);
+            } catch (SQLException e) {
+                plugin.getLogger().log(Level.SEVERE, "Failed to take back a home from " + playerId, e);
             }
         });
     }

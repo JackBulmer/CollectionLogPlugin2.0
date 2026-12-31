@@ -6,6 +6,7 @@ import collectionlog.teleport.TeleportManager;
 import collectionlog.teleport.TeleportSettingsManager;
 import collectionlog.teleport.TeleportValidator;
 import collectionlog.teleport.data.Home;
+import collectionlog.teleport.data.HomeSlots;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -24,6 +25,8 @@ public class HomesGUI implements Listener {
     private static final int INVENTORY_SIZE = 27;
     private static final int BACK_SLOT = 22;
     private static final int BACK_ICON_CMD = 24001;
+    private static final int HOMES_LEFT_SLOT = 26;
+    private static final int DEFAULT_HOME_TICKET_CMD = 770901;
 
     private final CollectionLogPlugin plugin;
     private final HomeManager homeManager;
@@ -41,7 +44,7 @@ public class HomesGUI implements Listener {
     }
 
     public void open(Player player) {
-        homeManager.getHomes(player.getUniqueId()).thenAccept(homes ->
+        homeManager.getHomes(player.getUniqueId()).thenAcceptBoth(settingsManager.getSettings(player.getUniqueId()), (homes, settings) ->
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 Inventory inv = Bukkit.createInventory(new HomesGUIHolder(), INVENTORY_SIZE, "\uE115§f\uE126\uE112\uE127");
 
@@ -57,10 +60,24 @@ public class HomesGUI implements Listener {
                     back.setItemMeta(backMeta);
                 }
                 inv.setItem(BACK_SLOT, back);
+                inv.setItem(HOMES_LEFT_SLOT, createHomesLeftItem(new HomeSlots(homes.size(), settings.getMaxHomes())));
 
                 player.openInventory(inv);
             })
         );
+    }
+
+    private ItemStack createHomesLeftItem(HomeSlots slots) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName("§a" + slots.leftText());
+            meta.setLore(List.of("§7" + slots.usedText()));
+            meta.setCustomModelData(plugin.getConfig().getInt(
+                    "teleport.home_ticket_custom_model_data", DEFAULT_HOME_TICKET_CMD));
+            item.setItemMeta(meta);
+        }
+        return item;
     }
 
     private ItemStack createHomeItem(Home home) {

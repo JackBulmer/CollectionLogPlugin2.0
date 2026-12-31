@@ -71,6 +71,9 @@ teleport:
   # Default maximum number of homes (capped at 18)
   max_homes: 5
 
+  # Custom model data of the Home Ticket (paper), used for the "homes left" icon in the homes menu
+  home_ticket_custom_model_data: 770901
+
   # XP levels deducted per teleport
   tp_cost: 5
 

@@ -25,6 +25,7 @@ import collectionlog.leaderboard.HologramManager;
 import collectionlog.leaderboard.LeaderboardManager;
 import collectionlog.listeners.*;
 import collectionlog.teleport.HomeManager;
+import collectionlog.teleport.HomeTicketListener;
 import collectionlog.teleport.HubManager;
 import collectionlog.teleport.TeleportManager;
 import collectionlog.teleport.TeleportRequestManager;
@@ -349,6 +350,7 @@ public class CollectionLogPlugin extends JavaPlugin {
             teleportAdminCommand = new TeleportAdminCommand(this, teleportSettingsManager);
             getServer().getPluginManager().registerEvents(teleportManager, this);
             getServer().getPluginManager().registerEvents(homesGUI, this);
+            getServer().getPluginManager().registerEvents(new HomeTicketListener(this, teleportSettingsManager), this);
 
             // Schedule auto-disable check for Tree Capitator (every 60 seconds)
             getServer().getScheduler().runTaskTimer(this, () -> {
