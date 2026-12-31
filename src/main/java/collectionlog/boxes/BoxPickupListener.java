@@ -7,19 +7,14 @@ import collectionlog.utils.CollectedItemTracker;
 import org.bukkit.Sound;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
-import org.bukkit.event.EventException;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
-import org.bukkit.event.player.PlayerEvent;
+import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.lang.reflect.Method;
 
 /**
  * Puts eggs and heads straight into a player's box when automatic storing is on.
@@ -29,8 +24,6 @@ import java.lang.reflect.Method;
  * cases, so an item is never handled twice.</p>
  */
 class BoxPickupListener implements Listener {
-    private static final String PAPER_PICKUP_EVENT = "org.bukkit.event.player.PlayerAttemptPickupItemEvent";
-
     private record Match(BoxType box, BoxItemChecker.Result item) {
     }
 
@@ -54,28 +47,7 @@ class BoxPickupListener implements Listener {
 
     void register() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        registerFullInventoryPickup();
         plugin.getServer().getOnlinePlayers().forEach(player -> boxManager.loadPlayer(player.getUniqueId()));
-    }
-
-    /** The plugin is built against Spigot, which doesn't have this event, so it is found by name. */
-    private void registerFullInventoryPickup() {
-        try {
-            Class<? extends Event> eventClass = Class.forName(PAPER_PICKUP_EVENT).asSubclass(Event.class);
-            Method getItem = eventClass.getMethod("getItem");
-            Method getRemaining = eventClass.getMethod("getRemaining");
-            plugin.getServer().getPluginManager().registerEvent(eventClass, this, EventPriority.HIGHEST,
-                    (listener, event) -> {
-                        try {
-                            onPickupAttempt(event, (Item) getItem.invoke(event), (int) getRemaining.invoke(event));
-                        } catch (ReflectiveOperationException e) {
-                            throw new EventException(e);
-                        }
-                    }, plugin, true);
-        } catch (ReflectiveOperationException e) {
-            plugin.getLogger().warning("This server isn't running Paper, so eggs and heads can't be stored"
-                    + " automatically while a player's inventory is full");
-        }
     }
 
     @EventHandler
@@ -107,18 +79,21 @@ class BoxPickupListener implements Listener {
         }
     }
 
-    private void onPickupAttempt(Event event, Item drop, int remaining) {
+    /** Happens before every pickup, but only used when none of the item fits in the inventory. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPickupAttempt(PlayerAttemptPickupItemEvent event) {
+        Item drop = event.getItem();
         ItemStack items = drop.getItemStack().clone();
-        if (remaining < items.getAmount()) {
+        if (event.getRemaining() < items.getAmount()) {
             return; // Some fit, so onItemPickup handles it
         }
-        Player player = ((PlayerEvent) event).getPlayer();
+        Player player = event.getPlayer();
         Match match = findBox(player, drop, items);
         // Paper doesn't check with other plugins when nothing fits, so do that first. This also gives
         // the credit, through ItemPickupListener
         if (match != null && player.getCanPickupItems() && isPickupAllowed(player, drop)
                 && store(player, match, drop, items.getAmount())) {
-            ((Cancellable) event).setCancelled(true);
+            event.setCancelled(true);
         }
     }
 
