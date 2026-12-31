@@ -95,6 +95,14 @@ commands:
     usage: /tpa [player] [charge-me]
     permission: collectionlog.teleport.accept
 
+  eggbox:
+    description: Open your Egg Box, or switch automatic storing on or off
+    usage: /eggbox [auto]
+
+  headbox:
+    description: Open your Head Box, or switch automatic storing on or off
+    usage: /headbox [auto]
+
   hub:
     description: Teleport to the server hub
     usage: /hub

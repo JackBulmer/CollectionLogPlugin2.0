@@ -6,13 +6,10 @@ import collectionlog.utils.PendingUses;
 import collectionlog.utils.ServerManagerItems;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -32,10 +29,7 @@ public class HomeTicketListener implements Listener {
     // Clicks in the air always arrive as cancelled, so ignoreCancelled would miss them
     @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerInteract(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND
-                || (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK)
-                || event.useItemInHand() == Event.Result.DENY
-                || !ServerManagerItems.is(event.getItem(), ServerManagerItems.HOME_TICKET)) {
+        if (!ServerManagerItems.isRightClickWith(event, ServerManagerItems.HOME_TICKET)) {
             return;
         }
         event.setCancelled(true);

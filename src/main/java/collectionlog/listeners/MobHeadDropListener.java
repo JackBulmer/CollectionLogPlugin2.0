@@ -147,7 +147,8 @@ public class MobHeadDropListener implements Listener {
         team.addEntry(item.getUniqueId().toString());
     }
 
-    private ItemStack getMobHead(EntityType entityType) {
+    /** @return the head this mob drops, or null if it has none or HeadDatabase doesn't have it */
+    public ItemStack getMobHead(EntityType entityType) {
         String headID = MOB_HEAD_IDS.get(entityType);
         if (headID == null) {
             return null;
@@ -208,7 +209,8 @@ public class MobHeadDropListener implements Listener {
         }
     }
 
-    private ItemStack getCustomMobHead(String internalName) {
+    /** @return the head this MythicMobs mob drops, or null if it has none or HeadDatabase doesn't have it */
+    public ItemStack getCustomMobHead(String internalName) {
         if (internalName == null || internalName.isBlank()) {
             return null;
         }

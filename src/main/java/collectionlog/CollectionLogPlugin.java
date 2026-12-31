@@ -3,6 +3,8 @@ package collectionlog;
 import collectionlog.anticheat.ContainerOriginChecker;
 import collectionlog.anticheat.ContainerTrackingManager;
 import collectionlog.anticheat.ItemTrackingManager;
+import collectionlog.boxes.BoxManager;
+import collectionlog.boxes.Boxes;
 import collectionlog.collections.CollectionDefinition;
 import collectionlog.collections.CollectionLoader;
 import collectionlog.collections.InsertCollectionLoader;
@@ -135,6 +137,7 @@ public class CollectionLogPlugin extends JavaPlugin {
     private CollectionStatsFileManager collectionStatsFileManager;
     private HologramManager hologramManager;
     private MobHeadDropListener mobHeadDropListener;
+    private BoxManager boxManager;
     private DebugItemListener debugItemListener;
     private boolean mythicMobsAvailable;
 
@@ -289,6 +292,7 @@ public class CollectionLogPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(new EntityDeathListener(this), this);
             mobHeadDropListener = new MobHeadDropListener(this);
             getServer().getPluginManager().registerEvents(mobHeadDropListener, this);
+            boxManager = Boxes.register(this, mobHeadDropListener);
             getServer().getPluginManager().registerEvents(new PlayerFishListener(this), this);
             getServer().getPluginManager().registerEvents(new CraftItemListener(this), this);
             getServer().getPluginManager().registerEvents(new InventoryClickListener(this), this);
@@ -564,6 +568,11 @@ public class CollectionLogPlugin extends JavaPlugin {
         }
         if (databaseBackupManager != null) {
             databaseBackupManager.shutdown();
+        }
+
+        // Finish storing and taking box items while the database is still open
+        if (boxManager != null) {
+            boxManager.shutdown();
         }
 
         // Shutdown async tasks
