@@ -2,6 +2,10 @@ package collectionlog.utils;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
@@ -19,6 +23,14 @@ public final class ServerManagerItems {
         return item != null
                 && item.hasItemMeta()
                 && id.equals(item.getItemMeta().getPersistentDataContainer().get(ID_KEY, PersistentDataType.STRING));
+    }
+
+    /** Whether this is a right click with the item in the main hand that no other plugin has blocked. */
+    public static boolean isRightClickWith(PlayerInteractEvent event, String id) {
+        return event.getHand() == EquipmentSlot.HAND
+                && (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK)
+                && event.useItemInHand() != Event.Result.DENY
+                && is(event.getItem(), id);
     }
 
     /** How many of the item the player is carrying. */

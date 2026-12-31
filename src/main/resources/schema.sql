@@ -219,3 +219,21 @@ CREATE TABLE IF NOT EXISTS server_hub (
     set_by CHAR(36),
     updated_at BIGINT NOT NULL
 );
+
+-- Boxes (Egg Box, Head Box) each player has unlocked: a row means it is unlocked
+CREATE TABLE IF NOT EXISTS player_boxes (
+    player_uuid CHAR(36) NOT NULL,
+    box VARCHAR(16) NOT NULL,
+    auto_store INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (player_uuid, box)
+);
+
+-- Items in those boxes: one row per type, with a saved copy of the item
+CREATE TABLE IF NOT EXISTS player_box_items (
+    player_uuid CHAR(36) NOT NULL,
+    box VARCHAR(16) NOT NULL,
+    signature VARCHAR(128) NOT NULL,
+    amount BIGINT NOT NULL,
+    item_data TEXT NOT NULL,
+    PRIMARY KEY (player_uuid, box, signature)
+);
