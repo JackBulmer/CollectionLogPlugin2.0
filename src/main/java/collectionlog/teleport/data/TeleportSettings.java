@@ -1,6 +1,9 @@
 package collectionlog.teleport.data;
 
 public class TeleportSettings {
+    /** The most homes a player can have, and all the homes menu has room for. */
+    public static final int MAX_HOMES_LIMIT = 18;
+
     private int maxHomes;
     private int tpCost;
     private boolean interDimensional;
@@ -14,7 +17,7 @@ public class TeleportSettings {
     }
 
     public int getMaxHomes() { return maxHomes; }
-    public void setMaxHomes(int maxHomes) { this.maxHomes = Math.min(18, Math.max(0, maxHomes)); }
+    public void setMaxHomes(int maxHomes) { this.maxHomes = Math.min(MAX_HOMES_LIMIT, Math.max(0, maxHomes)); }
     public int getTpCost() { return tpCost; }
     public void setTpCost(int tpCost) { this.tpCost = Math.max(0, tpCost); }
     public boolean isInterDimensional() { return interDimensional; }
