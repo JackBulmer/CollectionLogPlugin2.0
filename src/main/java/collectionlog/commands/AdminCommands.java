@@ -7,6 +7,7 @@ import collectionlog.collections.SubCollectionDefinition;
 import collectionlog.debug.ContainerDebugReport;
 import collectionlog.debug.DebugItemListener;
 import collectionlog.database.dao.PlayerCollectionDAO;
+import collectionlog.itembox.ItemBoxAdminCommand;
 import collectionlog.managers.ProgressTrackingManager;
 import collectionlog.milestones.Milestone;
 import collectionlog.milestones.MilestoneManager;
@@ -45,11 +46,13 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
     private final CollectionLogPlugin plugin;
     private final DebugItemListener debugItemListener;
     private final BoxAdminCommand boxAdminCommand;
+    private final ItemBoxAdminCommand itemBoxAdminCommand;
 
     public AdminCommands(CollectionLogPlugin plugin) {
         this.plugin = plugin;
         this.debugItemListener = plugin.getDebugItemListener();
         this.boxAdminCommand = new BoxAdminCommand(plugin.getBoxManager());
+        this.itemBoxAdminCommand = new ItemBoxAdminCommand(plugin);
     }
 
     @Override
@@ -75,6 +78,7 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
                 case "resethealth" -> handleResetHealth(sender, args);
                 case "teleport" -> handleTeleportAdmin(sender, args);
                 case "itembox" -> boxAdminCommand.handle(sender, args);
+                case "randbox" -> itemBoxAdminCommand.handle(sender, args);
                 case "debugitem" -> handleDebugItem(sender);
                 case "debugcontainer" -> handleDebugContainer(sender);
                 default -> {
@@ -398,6 +402,13 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
                 plugin.getCollectionLoader().mergeInsertItems(plugin.getInsertCollectionLoader().getInsertDefinitions());
                 sender.sendMessage("§a✓ Merged insert collections into standard collections");
             }
+        }
+
+        // Reload Random Item Box prizes, which come from the collections
+        if (plugin.getItemBoxPrizes() != null) {
+            sender.sendMessage(plugin.getItemBoxPrizes().load()
+                    ? "§a✓ Reloaded item_box.yml"
+                    : "§c⚠ item_box.yml has a mistake, so the old prizes were kept. Check the server log");
         }
 
         // Reload milestones
@@ -794,6 +805,8 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         sender.sendMessage("§7  - Reset player's max health to 20 and revoke extra heart collections");
         sender.sendMessage("§e/cl itembox <head|egg> <add|remove> <player>");
         sender.sendMessage("§7  - Give or remove a player's Head Box or Egg Box (they can still take items out)");
+        sender.sendMessage("§e/cl randbox reset <player>");
+        sender.sendMessage("§7  - Let a player open Random Item Boxes again before their 24 hours are over");
         sender.sendMessage("§e/cl debugitem");
         sender.sendMessage("§7  - Toggle debug mode to inspect item signatures (click items to see metadata)");
         sender.sendMessage("§e/cl debugcontainer");
@@ -807,7 +820,7 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
-            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "itembox", "debugitem", "debugcontainer"));
+            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "itembox", "randbox", "debugitem", "debugcontainer"));
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("collection")) {
@@ -844,6 +857,10 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
 
         if (args[0].equalsIgnoreCase("itembox")) {
             return boxAdminCommand.onTabComplete(args);
+        }
+
+        if (args[0].equalsIgnoreCase("randbox")) {
+            return itemBoxAdminCommand.onTabComplete(args);
         }
 
         if (args.length == 3) {

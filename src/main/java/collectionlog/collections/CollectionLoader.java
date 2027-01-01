@@ -10,8 +10,10 @@ import java.io.InputStreamReader;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 
 /**
@@ -21,6 +23,7 @@ public class CollectionLoader {
     private final Plugin plugin;
     private final Gson gson;
     private final Map<String, CollectionDefinition> collections;
+    private Set<String> collectionsJsonItems = Set.of();
 
     public CollectionLoader(Plugin plugin) {
         this.plugin = plugin;
@@ -108,6 +111,11 @@ public class CollectionLoader {
                 }
             }
 
+            // Copied now, before other items are merged into the same collections
+            Set<String> items = new LinkedHashSet<>();
+            collections.values().forEach(collection -> items.addAll(collection.getItems()));
+            collectionsJsonItems = items;
+
             plugin.getLogger().info("✅ Loaded " + collections.size() + " standard collections");
 
         } catch (Exception e) {
@@ -120,6 +128,13 @@ public class CollectionLoader {
      */
     public Map<String, CollectionDefinition> getCollections() {
         return collections;
+    }
+
+    /**
+     * Every item in collections.json itself, without the ones added by {@link #mergeInsertItems}.
+     */
+    public Set<String> getCollectionsJsonItems() {
+        return collectionsJsonItems;
     }
 
     /**

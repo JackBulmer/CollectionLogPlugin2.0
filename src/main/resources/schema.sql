@@ -237,3 +237,10 @@ CREATE TABLE IF NOT EXISTS player_box_items (
     item_data TEXT NOT NULL,
     PRIMARY KEY (player_uuid, box, signature)
 );
+
+-- Random Item Boxes each player has opened in their current 24 hours
+CREATE TABLE IF NOT EXISTS player_item_boxes (
+    player_uuid CHAR(36) PRIMARY KEY,
+    period_start BIGINT NOT NULL,
+    opened INT NOT NULL
+);
