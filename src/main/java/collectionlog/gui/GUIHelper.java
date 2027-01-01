@@ -3,6 +3,7 @@ package collectionlog.gui;
 import collectionlog.collections.CollectionDefinition;
 import collectionlog.collections.InsertCollectionLoader;
 import collectionlog.collections.SpecialCollectionLoader;
+import collectionlog.heads.SkinHeads;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -268,7 +269,8 @@ public final class GUIHelper {
             }
         }
 
-        return new ItemStack(Material.PLAYER_HEAD);
+        ItemStack skinHead = SkinHeads.createItem(headId);
+        return skinHead != null ? skinHead : new ItemStack(Material.PLAYER_HEAD);
     }
 
     private static ItemStack createEnchantmentBookItem(String signature) {
@@ -416,7 +418,7 @@ public final class GUIHelper {
             String left = formatWords(parts[0]);
             String right = parts[1];
 
-            if (right.chars().allMatch(Character::isDigit)) {
+            if (right.chars().allMatch(Character::isDigit) || SkinHeads.get(right) != null) {
                 return left;
             }
 
