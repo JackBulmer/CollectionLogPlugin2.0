@@ -1,5 +1,6 @@
 package collectionlog.boxes;
 
+import collectionlog.utils.PlayerLookup;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -28,9 +29,9 @@ public class BoxAdminCommand {
             return true;
         }
 
-        OfflinePlayer target = findPlayer(args[3]);
+        OfflinePlayer target = PlayerLookup.find(args[3]);
         if (target == null) {
-            sender.sendMessage("§cPlayer not found: " + args[3] + ". Offline players must have joined recently.");
+            sender.sendMessage(PlayerLookup.notFoundMessage(args[3]));
             return true;
         }
 
@@ -59,11 +60,5 @@ public class BoxAdminCommand {
 
     private static BoxType findBox(String id) {
         return Arrays.stream(BoxType.values()).filter(box -> box.getId().equalsIgnoreCase(id)).findFirst().orElse(null);
-    }
-
-    // Only names the server already knows: looking up any other name would make the server wait on the web
-    private static OfflinePlayer findPlayer(String name) {
-        Player online = Bukkit.getPlayerExact(name);
-        return online != null ? online : Bukkit.getOfflinePlayerIfCached(name);
     }
 }

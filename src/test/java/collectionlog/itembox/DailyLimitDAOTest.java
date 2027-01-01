@@ -84,6 +84,18 @@ public class DailyLimitDAOTest {
     }
 
     @Test
+    public void resetStartsANewPeriodForOnlyThatPlayer() throws SQLException {
+        UUID other = UUID.randomUUID();
+        DailyLimitDAO.tryOpen(conn, DatabaseType.SQLITE, other, 3, START);
+        open(START);
+        open(START);
+        open(START);
+        DailyLimitDAO.reset(conn, player);
+        assertEquals(new Result(true, 2, DAY), open(START + 5_000));
+        assertEquals(new Result(true, 1, DAY), DailyLimitDAO.tryOpen(conn, DatabaseType.SQLITE, other, 3, START));
+    }
+
+    @Test
     public void aRaisedLimitAppliesStraightAway() throws SQLException {
         open(START);
         open(START);

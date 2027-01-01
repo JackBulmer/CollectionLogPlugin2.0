@@ -68,6 +68,14 @@ final class DailyLimitDAO {
         }
     }
 
+    /** Forgets what the player has opened, so their next box starts a new period. */
+    static void reset(Connection conn, UUID playerId) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM player_item_boxes WHERE player_uuid = ?")) {
+            stmt.setString(1, playerId.toString());
+            stmt.executeUpdate();
+        }
+    }
+
     /** Takes back one opened box counted by {@link #tryOpen}. */
     static void undoOpen(Connection conn, UUID playerId) throws SQLException {
         try (PreparedStatement stmt = conn.prepareStatement(
