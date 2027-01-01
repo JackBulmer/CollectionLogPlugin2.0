@@ -1,5 +1,5 @@
 # MythicMobs Custom Head Configuration
-# Maps MythicMobs internal names to HeadDatabase IDs
+# Maps MythicMobs internal names to HeadDatabase IDs, or to an ID from the skins section below
 # Multiple mobs can share the same head ID (they drop the same head)
 
 custom_mobs:
@@ -56,3 +56,90 @@ custom_mobs:
 
   # Winter (1 unique head)
   nm_reindeer: "81327"
+
+  # End mobs (the empowered ones drop the same head)
+  enderling: "jb_enderling"
+  empowered_enderling: "jb_enderling"
+  enderbruiser: "jb_enderbruiser"
+  empowered_enderbruiser: "jb_enderbruiser"
+  ender_crawler: "jb_ender_crawler"
+  empowered_ender_crawler: "jb_ender_crawler"
+  ender_watchman: "jb_ender_watchman"
+  empowered_ender_watchman: "jb_ender_watchman"
+  endermauler: "jb_endermauler"
+  empowered_endermauler: "jb_endermauler"
+  end_strider: "jb_ender_strider"
+  empowered_end_strider: "jb_ender_strider"
+  end_wraith: "jb_end_wraith"
+  empowered_end_wraith: "jb_end_wraith"
+
+  # Sculk mobs
+  echo_enshrouder: "jb_echo_enshrouder"
+  sculk_screamer: "jb_sculk_screamer"
+  sculk_sentinel: "jb_sculk_sentinel"
+  soul_bearer: "jb_soul_bearer"
+  sculk_crabby: "jb_sculk_crabby"
+  sculked_crustacean: "jb_sculked_crustacean"
+
+  # Glitched mobs
+  glitch_zombie: "jb_glitched_zombie"
+  glitch_skeleton: "jb_glitched_skeleton"
+  glitch_spider: "jb_glitched_spider"
+  glitch_creeper: "jb_glitched_creeper"
+
+# Heads made from a skin instead of from HeadDatabase
+# The ID can be anything with letters, but never change it: players' heads and the collection use it
+# texture is the code at the end of https://textures.minecraft.net/texture/...
+# A new head also needs a line in special_collections/mob_heads.json to count for the collection
+skins:
+  jb_enderling:
+    name: "Enderling Head"
+    texture: "6ebf8778b006bb09c841b9ac160b92602fd6fb2a1a2cee062ab46b2de1a3d235"
+  jb_enderbruiser:
+    name: "Enderbruiser Head"
+    texture: "6006e8a69f02ddebbe1bad67eb570277afa2a6a0723eed70d3e3fefbeb90dfff"
+  jb_ender_crawler:
+    name: "Ender Crawler Head"
+    texture: "863c1145e34ca5d122a5d9a880a821e3ee34c0387a7aefd62436713de324a0fb"
+  jb_ender_watchman:
+    name: "Ender Watchman Head"
+    texture: "39929104074eb725794168227ec191ee9dd0bf2f9ba7574743adf4622e0ce059"
+  jb_endermauler:
+    name: "Endermauler Head"
+    texture: "b160b8491bf6316be9343baf8d375f02774a48648b5efed24a62960fa729760f"
+  jb_ender_strider:
+    name: "Ender Strider Head"
+    texture: "207411eee0b53e1d2726b6a1b99d0a13a83220d4363f44050d6606b4bba7568b"
+  jb_end_wraith:
+    name: "End Wraith Head"
+    texture: "70fe74516f7dfbb9e8b8f8cbfbb3dbebd459c83074526fe194403e23ba76561b"
+  jb_echo_enshrouder:
+    name: "Echo Enshrouder Head"
+    texture: "4eadc4b088d60e4a7cc66f99ed09ca2807420452378da21bd5f22df9e4d8c4bb"
+  jb_sculk_screamer:
+    name: "Sculk Screamer Head"
+    texture: "4af2dc8340858f90a0cadfe8982dbd22e7db05dbd18c121071e6f3b06e8ec69d"
+  jb_sculk_sentinel:
+    name: "Sculk Sentinel Head"
+    texture: "a7028087b46c5def147c4632529c51806a3dbd6ff723ab9f7617dfa8bfdc4a2a"
+  jb_soul_bearer:
+    name: "Soul Bearer Head"
+    texture: "15af8b1e7564762d3c0a5d37b6662dcc4fa7023af8df3e871b4879ccb94dbb"
+  jb_sculk_crabby:
+    name: "Sculk Crabby Head"
+    texture: "8e551dc04fba9bfe365b77a1715de9a2c690ea336e0abba9dc75c87dbb4dd531"
+  jb_sculked_crustacean:
+    name: "Sculked Crustacean Head"
+    texture: "8e551dc04fba9bfe365b77a1715de9a2c690ea336e0abba9dc75c87dbb4dd531"
+  jb_glitched_zombie:
+    name: "Glitched Zombie Head"
+    texture: "3094dd8fc3a02dfea42ff2a922573fbfb6f2a8d32a2057bfac2c36ceca05649c"
+  jb_glitched_skeleton:
+    name: "Glitched Skeleton Head"
+    texture: "17d4c4ba43ce19a978ffdc6b780e322659151e10d9b1c3582ed0ca2715a84c62"
+  jb_glitched_spider:
+    name: "Glitched Spider Head"
+    texture: "286764407509bee11488c1379c2b57b4f986093e6a2420daec5692acfb93c1b3"
+  jb_glitched_creeper:
+    name: "Glitched Creeper Head"
+    texture: "51b80042d07b63e17a9060cd8049a2b8c27cf20944ebb672321143f9d8716262"

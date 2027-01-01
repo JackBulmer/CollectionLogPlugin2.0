@@ -106,6 +106,23 @@
     "MYTHIC:57145": "Zebra Head",
     "WITHER": "6829",
     "ZOGLIN": "36388",
-    "ZOMBIE_HORSE": "33747"
+    "ZOMBIE_HORSE": "33747",
+    "MYTHIC:jb_enderling": "Enderling Head",
+    "MYTHIC:jb_enderbruiser": "Enderbruiser Head",
+    "MYTHIC:jb_ender_crawler": "Ender Crawler Head",
+    "MYTHIC:jb_ender_watchman": "Ender Watchman Head",
+    "MYTHIC:jb_endermauler": "Endermauler Head",
+    "MYTHIC:jb_ender_strider": "Ender Strider Head",
+    "MYTHIC:jb_end_wraith": "End Wraith Head",
+    "MYTHIC:jb_echo_enshrouder": "Echo Enshrouder Head",
+    "MYTHIC:jb_sculk_screamer": "Sculk Screamer Head",
+    "MYTHIC:jb_sculk_sentinel": "Sculk Sentinel Head",
+    "MYTHIC:jb_soul_bearer": "Soul Bearer Head",
+    "MYTHIC:jb_sculk_crabby": "Sculk Crabby Head",
+    "MYTHIC:jb_sculked_crustacean": "Sculked Crustacean Head",
+    "MYTHIC:jb_glitched_zombie": "Glitched Zombie Head",
+    "MYTHIC:jb_glitched_skeleton": "Glitched Skeleton Head",
+    "MYTHIC:jb_glitched_spider": "Glitched Spider Head",
+    "MYTHIC:jb_glitched_creeper": "Glitched Creeper Head"
   }
 }

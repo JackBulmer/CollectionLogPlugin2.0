@@ -1,6 +1,9 @@
 package collectionlog.listeners;
 
 import collectionlog.CollectionLogPlugin;
+import collectionlog.heads.CustomHeads;
+import collectionlog.heads.SkinHead;
+import collectionlog.heads.SkinHeads;
 import io.lumine.mythic.bukkit.MythicBukkit;
 import io.lumine.mythic.core.mobs.ActiveMob;
 import me.arcaniax.hdb.api.HeadDatabaseAPI;
@@ -31,6 +34,9 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
 import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
@@ -52,7 +58,7 @@ public class MobHeadDropListener implements Listener {
     private final NamespacedKey spawnEggKey;
     private final NamespacedKey mythicMobHeadKey;
     private final NamespacedKey mythicMobHeadIdKey;
-    private final Map<String, String> customMobHeads;
+    private Map<String, String> customMobHeads;
     private Set<EntityType> guaranteedHeadDrops;
 
     public MobHeadDropListener(CollectionLogPlugin plugin) {
@@ -63,7 +69,6 @@ public class MobHeadDropListener implements Listener {
         this.spawnEggKey = new NamespacedKey(plugin, "spawn_egg");
         this.mythicMobHeadKey = new NamespacedKey(plugin, "mythic_mob_head");
         this.mythicMobHeadIdKey = new NamespacedKey(plugin, "mythic_mob_head_id");
-        this.customMobHeads = new HashMap<>();
         loadCustomMobHeads();
         loadGuaranteedHeadDrops();
     }
@@ -209,15 +214,24 @@ public class MobHeadDropListener implements Listener {
         }
     }
 
-    /** @return the head this MythicMobs mob drops, or null if it has none or HeadDatabase doesn't have it */
+    /**
+     * @param internalName the mob's MythicMobs name, or the ID of a head made from a skin
+     * @return the head this MythicMobs mob drops, or null if it has none or HeadDatabase doesn't have it
+     */
     public ItemStack getCustomMobHead(String internalName) {
         if (internalName == null || internalName.isBlank()) {
             return null;
         }
 
+        if (SkinHeads.get(internalName) != null) {
+            return createSkinHead(internalName);
+        }
         String headId = customMobHeads.get(internalName.toLowerCase(Locale.ROOT));
         if (headId == null || headId.isBlank()) {
             return null;
+        }
+        if (SkinHeads.get(headId) != null) {
+            return createSkinHead(headId);
         }
 
         ItemStack mobHead = hdbAPI.getItemHead(headId);
@@ -238,27 +252,64 @@ public class MobHeadDropListener implements Listener {
         return mobHead;
     }
 
-    private void loadCustomMobHeads() {
-        customMobHeads.clear();
+    /** Tagged with the head's ID instead of the mob's name, so heads from different mobs stack. */
+    private ItemStack createSkinHead(String headId) {
+        ItemStack head = SkinHeads.createItem(headId);
+        ItemMeta meta = head.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(ChatColor.GOLD + SkinHeads.get(headId).name());
+            PersistentDataContainer dataContainer = meta.getPersistentDataContainer();
+            dataContainer.set(mythicMobHeadKey, PersistentDataType.STRING, headId);
+            dataContainer.set(mythicMobHeadIdKey, PersistentDataType.STRING, headId);
+            head.setItemMeta(meta);
+        }
+        return head;
+    }
 
+    private void loadCustomMobHeads() {
         File configFile = new File(plugin.getDataFolder(), "custom_mob_heads.yml");
         if (!configFile.exists()) {
             plugin.saveResource("custom_mob_heads.yml", false);
         }
 
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
+        CustomHeads heads = readCustomHeads(YamlConfiguration.loadConfiguration(configFile));
+        InputStream pluginFile = plugin.getResource("custom_mob_heads.yml");
+        if (pluginFile != null) {
+            heads = heads.withMissingSkins(readCustomHeads(YamlConfiguration.loadConfiguration(
+                    new InputStreamReader(pluginFile, StandardCharsets.UTF_8))));
+        }
+        customMobHeads = heads.mobs();
+        SkinHeads.setAll(heads.skins());
+    }
+
+    private CustomHeads readCustomHeads(ConfigurationSection config) {
+        Map<String, String> mobs = new HashMap<>();
         ConfigurationSection customMobsSection = config.getConfigurationSection("custom_mobs");
         if (customMobsSection == null) {
             plugin.getLogger().warning("No custom_mobs section found in custom_mob_heads.yml");
-            return;
-        }
-
-        for (String internalName : customMobsSection.getKeys(false)) {
-            String headId = customMobsSection.getString(internalName, "").trim();
-            if (!headId.isBlank()) {
-                customMobHeads.put(internalName.toLowerCase(Locale.ROOT), headId);
+        } else {
+            for (String internalName : customMobsSection.getKeys(false)) {
+                String headId = customMobsSection.getString(internalName, "").trim();
+                if (!headId.isBlank()) {
+                    mobs.put(internalName.toLowerCase(Locale.ROOT), headId);
+                }
             }
         }
+
+        Map<String, SkinHead> skins = new HashMap<>();
+        ConfigurationSection skinsSection = config.getConfigurationSection("skins");
+        if (skinsSection != null) {
+            for (String headId : skinsSection.getKeys(false)) {
+                SkinHead skin = new SkinHead(skinsSection.getString(headId + ".name", "").trim(),
+                        skinsSection.getString(headId + ".texture", "").trim());
+                if (skin.isValid()) {
+                    skins.put(headId, skin);
+                } else {
+                    plugin.getLogger().warning("The skin '" + headId + "' in custom_mob_heads.yml needs a name and a texture code");
+                }
+            }
+        }
+        return new CustomHeads(mobs, skins);
     }
 
     private String getMythicHeadDisplayName(String internalName, String headId) {
