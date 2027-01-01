@@ -51,8 +51,9 @@ public class PerksGUI implements Listener {
     private static final int SLOT_FILTER      = 50;
     private static final int SLOT_NEXT        = 53;
 
-    private static final int BACK_ICON_CUSTOM_MODEL_DATA   = 24001;
-    private static final int FILTER_ICON_CUSTOM_MODEL_DATA = 100001;
+    private static final int BACK_ICON_CUSTOM_MODEL_DATA  = 24001;
+    private static final int FILTER_ON_CUSTOM_MODEL_DATA  = 100001;
+    private static final int FILTER_OFF_CUSTOM_MODEL_DATA = 100004;
 
     private static final String TITLE_MAIN   = "\uE115§f\uE122\uE112\uE123";
     private static final String TITLE_POTION = "\uE115§f\uE124\uE112\uE125";
@@ -400,12 +401,10 @@ public class PerksGUI implements Listener {
     }
 
     private ItemStack createFilterButton(boolean showUnlockedOnly) {
-        ItemStack item = new ItemStack(showUnlockedOnly ? Material.PAPER : Material.HOPPER);
+        ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            if (showUnlockedOnly) {
-                meta.setCustomModelData(FILTER_ICON_CUSTOM_MODEL_DATA);
-            }
+            meta.setCustomModelData(showUnlockedOnly ? FILTER_ON_CUSTOM_MODEL_DATA : FILTER_OFF_CUSTOM_MODEL_DATA);
             meta.setDisplayName(showUnlockedOnly ? "§eShowing: §aUnlocked Only" : "§eShowing: §fAll Perks");
             meta.setLore(List.of("§7Click to toggle perk filter"));
             item.setItemMeta(meta);

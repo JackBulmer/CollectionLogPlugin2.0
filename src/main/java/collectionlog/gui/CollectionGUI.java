@@ -596,12 +596,10 @@ public class CollectionGUI implements Listener {
         }
         inventory.setItem(SLOT_BACK, backButton);
 
-        ItemStack filterToggle = new ItemStack(filterUncollectedOnly ? Material.PAPER : Material.HOPPER);
+        ItemStack filterToggle = new ItemStack(Material.PAPER);
         ItemMeta filterMeta = filterToggle.getItemMeta();
         if (filterMeta != null) {
-            if (filterUncollectedOnly) {
-                filterMeta.setCustomModelData(100001);
-            }
+            filterMeta.setCustomModelData(filterUncollectedOnly ? 100001 : 100004);
             filterMeta.setDisplayName(filterUncollectedOnly
                     ? "§eShowing: §aNot Collected Only"
                     : "§eShowing: §fAll Items");

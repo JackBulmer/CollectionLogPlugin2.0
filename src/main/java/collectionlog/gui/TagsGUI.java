@@ -175,12 +175,10 @@ public class TagsGUI implements Listener {
     }
 
     private ItemStack createFilterButton(boolean showUnlockedOnly) {
-        ItemStack button = new ItemStack(showUnlockedOnly ? Material.PAPER : Material.HOPPER);
+        ItemStack button = new ItemStack(Material.PAPER);
         ItemMeta meta = button.getItemMeta();
         if (meta != null) {
-            if (showUnlockedOnly) {
-                meta.setCustomModelData(100001);
-            }
+            meta.setCustomModelData(showUnlockedOnly ? 100001 : 100004);
             meta.setDisplayName(showUnlockedOnly
                     ? "§eShowing: §aUnlocked Only"
                     : "§eShowing: §fAll Tags");
