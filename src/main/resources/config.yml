@@ -72,6 +72,9 @@ item_box:
   # The prizes are in item_box.yml
   daily_limit: 3
 
+  # Show an animation when a box is opened. Players can skip it by sneaking
+  animation: true
+
 teleport:
   # Default maximum number of homes (capped at 18)
   max_homes: 5

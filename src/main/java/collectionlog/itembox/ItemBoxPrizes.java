@@ -77,7 +77,7 @@ public class ItemBoxPrizes {
                 min = Math.clamp(min, 1, MAX_AMOUNT);
                 max = Math.clamp(max, min, MAX_AMOUNT);
             }
-            settings.add(new TierSettings(tier.getString("name", key), tier.getDouble("chance"), min, max,
+            settings.add(new TierSettings(key, tier.getString("name", key), tier.getDouble("chance"), min, max,
                     tier.getBoolean("announce"), readPatterns(tier)));
         }
         return settings;

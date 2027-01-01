@@ -12,7 +12,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /** Works out which collections an item belongs to, including mob heads, and gives credit for it. */
 public class CollectedItemTracker {
@@ -34,18 +36,30 @@ public class CollectedItemTracker {
 
     /** Gives the player collection credit for the item. */
     public void track(Player player, ItemStack item) {
+        track(player, item, false);
+    }
+
+    /**
+     * Gives the player collection credit for the item.
+     *
+     * @param silent true to only save it, without messages or milestones. Those need the plugin to be running
+     * @return done once the credit is saved
+     */
+    public CompletableFuture<Void> track(Player player, ItemStack item, boolean silent) {
         String mythicName = readHeadTag(item, mythicMobHeadKey);
         if (mythicName != null && readHeadTag(item, mythicMobHeadIdKey) == null) {
             plugin.getLogger().warning("Mythic mob head missing HeadDatabase ID tag for mob: " + mythicName);
         }
 
+        List<CompletableFuture<?>> saves = new ArrayList<>();
         for (CollectionMatch match : findMatches(item)) {
-            plugin.getProgressTrackingManager().trackItemCollection(player, match.collection(), match.signature())
+            saves.add(plugin.getProgressTrackingManager().trackItemCollection(player, match.collection(), match.signature(), silent)
                     .exceptionally(throwable -> {
                         plugin.getLogger().severe("Failed to track picked-up item progress: " + throwable.getMessage());
                         return null;
-                    });
+                    }));
         }
+        return CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new));
     }
 
     public List<CollectionMatch> findMatches(ItemStack item) {

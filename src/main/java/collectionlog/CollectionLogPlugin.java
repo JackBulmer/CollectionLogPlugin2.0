@@ -141,6 +141,7 @@ public class CollectionLogPlugin extends JavaPlugin {
     private MobHeadDropListener mobHeadDropListener;
     private BoxManager boxManager;
     private ItemBoxPrizes itemBoxPrizes;
+    private ItemBoxListener itemBoxListener;
     private DebugItemListener debugItemListener;
     private boolean mythicMobsAvailable;
 
@@ -297,7 +298,8 @@ public class CollectionLogPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(mobHeadDropListener, this);
             boxManager = Boxes.register(this, mobHeadDropListener);
             itemBoxPrizes = new ItemBoxPrizes(this);
-            getServer().getPluginManager().registerEvents(new ItemBoxListener(this, itemBoxPrizes), this);
+            itemBoxListener = new ItemBoxListener(this, itemBoxPrizes);
+            getServer().getPluginManager().registerEvents(itemBoxListener, this);
             getServer().getPluginManager().registerEvents(new PlayerFishListener(this), this);
             getServer().getPluginManager().registerEvents(new CraftItemListener(this), this);
             getServer().getPluginManager().registerEvents(new InventoryClickListener(this), this);
@@ -573,6 +575,11 @@ public class CollectionLogPlugin extends JavaPlugin {
         }
         if (databaseBackupManager != null) {
             databaseBackupManager.shutdown();
+        }
+
+        // Give prizes that are still being shown, while their collection credit can be saved
+        if (itemBoxListener != null) {
+            itemBoxListener.shutdown();
         }
 
         // Finish storing and taking box items while the database is still open
