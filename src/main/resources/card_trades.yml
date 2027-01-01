@@ -1,0 +1,576 @@
+# Which trading cards the card trader takes, and what it gives for them.
+# /cl reload applies changes. Prices are in config.yml, under card_trader
+#
+# The name of each entry is the mob's name in the menu. Below it:
+#   card:    the card's exact name and custom model data. Use a list if more than one card counts:
+#            the first one is shown in the menu, and is also taken first
+#   rarity:  common, rare or ultra_rare. Decides the tab and the price
+#   head:    the mob whose head is given: a Minecraft mob (COW), or a name from custom_mob_heads.yml (nm_bison).
+#            Names added to custom_mob_heads.yml work after a restart
+#   egg:     the Minecraft mob whose spawn egg is given. Leave it out if there is none
+#   picture: only needed if ServerManager's ID for the card is not mctcg:card_ and the mob's name, such as
+#            mctcg:card_blue_tit. The server log warns about cards it can't find
+
+trades:
+  Allay:
+    card: "Allay Card:635104"
+    rarity: rare
+    head: ALLAY
+    egg: ALLAY
+  Armadillo:
+    card: "Armadillo Card:635007"
+    rarity: common
+    head: ARMADILLO
+    egg: ARMADILLO
+  Axolotl:
+    card: "Axolotl Card:635105"
+    rarity: rare
+    head: AXOLOTL
+    egg: AXOLOTL
+  Bat:
+    card: "Bat Card:635008"
+    rarity: common
+    head: BAT
+    egg: BAT
+  Bee:
+    card: "Bee Card:635009"
+    rarity: common
+    head: BEE
+    egg: BEE
+  Bison:
+    card: "Bison Card:635303"
+    rarity: common
+    head: nm_bison
+  Blaze:
+    card: "Blaze Card:635106"
+    rarity: rare
+    head: BLAZE
+    egg: BLAZE
+  Blue Tit:
+    card: "Blue Tit Card:635304"
+    rarity: common
+    head: nm_blue_tit
+  Bogged:
+    card: "Bogged Card:635107"
+    rarity: rare
+    head: BOGGED
+    egg: BOGGED
+  Breeze:
+    card: "Breeze Card:635340"
+    rarity: rare
+    head: BREEZE
+    egg: BREEZE
+  Camel:
+    card: "Camel Card:635108"
+    rarity: rare
+    head: CAMEL
+    egg: CAMEL
+  Camel Husk:
+    card: "Camel Husk Card:635305"
+    rarity: common
+    head: CAMEL_HUSK
+    egg: CAMEL_HUSK
+  Cardinal:
+    card: "Cardinal Card:635306"
+    rarity: common
+    head: nm_cardinal
+  Cat:
+    card: "Cat Card:635010"
+    rarity: common
+    head: CAT
+    egg: CAT
+  Cave Spider:
+    card: "Cave Spider Card:635136"
+    rarity: rare
+    head: CAVE_SPIDER
+    egg: CAVE_SPIDER
+  Chameleon:
+    card: "Chameleon Card:635307"
+    rarity: common
+    head: nm_chameleon
+  Chicken:
+    card: "Chicken Card:635011"
+    rarity: common
+    head: CHICKEN
+    egg: CHICKEN
+  Cod:
+    card: "Cod Card:635012"
+    rarity: common
+    head: COD
+    egg: COD
+  Copper Golem:
+    card: "Copper Golem Card:635309"
+    rarity: common
+    head: COPPER_GOLEM
+    egg: COPPER_GOLEM
+  Cow:
+    card: "Cow Card:635013"
+    rarity: common
+    head: COW
+    egg: COW
+  Creaking:
+    card: "The Creaking Card:635201"
+    rarity: ultra_rare
+    head: CREAKING
+    egg: CREAKING
+  Creeper:
+    card: "Creeper Card:635014"
+    rarity: common
+    head: CREEPER
+    egg: CREEPER
+  Dolphin:
+    card: "Dolphin Card:635109"
+    rarity: rare
+    head: DOLPHIN
+    egg: DOLPHIN
+  Donkey:
+    card: "Donkey Card:635015"
+    rarity: common
+    head: DONKEY
+    egg: DONKEY
+  Drowned:
+    card: "Drowned Card:635016"
+    rarity: common
+    head: DROWNED
+    egg: DROWNED
+  Echo Enshrouder:
+    card: "Echo Enshrouder Card:635341"
+    rarity: rare
+    head: echo_enshrouder
+  Elder Guardian:
+    card: "Elder Guardian Card:635342"
+    rarity: rare
+    head: ELDER_GUARDIAN
+    egg: ELDER_GUARDIAN
+  Elephant:
+    card: "Elephant Card:635343"
+    rarity: rare
+    head: nm_elephant
+  End Wraith:
+    card: "End Wraith Card:635344"
+    rarity: rare
+    head: end_wraith
+  Ender Crawler:
+    card: "Ender Crawler Card:635310"
+    rarity: common
+    head: ender_crawler
+  Ender Strider:
+    card: "Ender Strider Card:635345"
+    rarity: rare
+    head: end_strider
+  Ender Watchman:
+    card: "Ender Watchman Card:635346"
+    rarity: rare
+    head: ender_watchman
+  Enderbruiser:
+    card: "Enderbruiser Card:635347"
+    rarity: rare
+    head: enderbruiser
+  Enderling:
+    card: "Enderling Card:635311"
+    rarity: common
+    head: enderling
+  Enderman:
+    card: "Enderman Card:635110"
+    rarity: rare
+    head: ENDERMAN
+    egg: ENDERMAN
+  Endermauler:
+    card: "Endermauler Card:635348"
+    rarity: rare
+    head: endermauler
+  Endermite:
+    card: "Endermite Card:635111"
+    rarity: rare
+    head: ENDERMITE
+    egg: ENDERMITE
+  Evoker:
+    card: "Evoker Card:635112"
+    rarity: rare
+    head: EVOKER
+    egg: EVOKER
+  Fox:
+    card: "Fox Card:635017"
+    rarity: common
+    head: FOX
+    egg: FOX
+  Frog:
+    card: "Frog Card:635018"
+    rarity: common
+    head: FROG
+    egg: FROG
+  Ghast:
+    card: "Ghast Card:635113"
+    rarity: rare
+    head: GHAST
+    egg: GHAST
+  Giraffe:
+    card: "Giraffe Card:635349"
+    rarity: rare
+    head: nm_giraffe
+  Glitched Creeper:
+    card: "Glitched Creeper Card:635350"
+    rarity: rare
+    head: glitch_creeper
+  Glitched Skeleton:
+    card: "Glitched Skeleton Card:635351"
+    rarity: rare
+    head: glitch_skeleton
+  Glitched Spider:
+    card: "Glitched Spider Card:635352"
+    rarity: rare
+    head: glitch_spider
+  Glitched Zombie:
+    card: "Glitched Zombie Card:635353"
+    rarity: rare
+    head: glitch_zombie
+  Glow Squid:
+    card: "Glow Squid Card:635114"
+    rarity: rare
+    head: GLOW_SQUID
+    egg: GLOW_SQUID
+  Goat:
+    card: "Goat Card:635115"
+    rarity: rare
+    head: GOAT
+    egg: GOAT
+  Great White Shark:
+    card: "Great White Shark Card:635354"
+    rarity: rare
+    head: nm_shark_great_white
+  Grizzly Bear:
+    card: "Grizzly Bear Card:635355"
+    rarity: rare
+    head: nm_grizzly_bear
+  Guardian:
+    card: "Guardian Card:635116"
+    rarity: rare
+    head: GUARDIAN
+    egg: GUARDIAN
+  Happy Ghast:
+    card: "Happy Ghast Card:635356"
+    rarity: rare
+    head: HAPPY_GHAST
+    egg: HAPPY_GHAST
+  Hedgehog:
+    card: "Hedgehog Card:635314"
+    rarity: common
+    head: nm_hedgehog
+  Hippo:
+    card: "Hippo Card:635316"
+    rarity: common
+    head: nm_hippo
+  Hoglin:
+    card: "Hoglin Card:635019"
+    rarity: common
+    head: HOGLIN
+    egg: HOGLIN
+  Horse:
+    card: "Horse Card:635020"
+    rarity: common
+    head: HORSE
+    egg: HORSE
+  Husk:
+    card: "Husk Card:635117"
+    rarity: rare
+    head: HUSK
+    egg: HUSK
+  Iron Golem:
+    card: "Iron Golem Card:635202"
+    rarity: ultra_rare
+    head: IRON_GOLEM
+    egg: IRON_GOLEM
+  Lion:
+    card: "Lion Card:635357"
+    rarity: rare
+    head: nm_lion
+  Llama:
+    card: "Llama Card:635021"
+    rarity: common
+    head: LLAMA
+    egg: LLAMA
+  Magma Cube:
+    card: "Magma Cube Card:635022"
+    rarity: common
+    head: MAGMA_CUBE
+    egg: MAGMA_CUBE
+  Mooshroom:
+    card: "Mooshroom Card:635118"
+    rarity: rare
+    head: MOOSHROOM
+    egg: MOOSHROOM
+  Mule:
+    card: "Mule Card:635023"
+    rarity: common
+    head: MULE
+    egg: MULE
+  Nautilus:
+    card: "Nautilus Card:635318"
+    rarity: common
+    head: NAUTILUS
+    egg: NAUTILUS
+  Ocelot:
+    card: "Ocelot Card:635024"
+    rarity: common
+    head: OCELOT
+    egg: OCELOT
+  Orca:
+    card: "Orca Card:635358"
+    rarity: rare
+    head: nm_orca
+  Panda:
+    card: "Panda Card:635025"
+    rarity: common
+    head: PANDA
+    egg: PANDA
+  Parched:
+    card: "Parched Card:635319"
+    rarity: common
+    head: PARCHED
+    egg: PARCHED
+  Parrot:
+    card: "Parrot Card:635026"
+    rarity: common
+    head: PARROT
+    egg: PARROT
+  Phantom:
+    card: "Phantom Card:635027"
+    rarity: common
+    head: PHANTOM
+    egg: PHANTOM
+  Pig:
+    card: "Pig Card:635028"
+    rarity: common
+    head: PIG
+    egg: PIG
+  Piglin:
+    card: "Piglin Card:635029"
+    rarity: common
+    head: PIGLIN
+    egg: PIGLIN
+  Piglin Brute:
+    card: "Piglin Brute Card:635119"
+    rarity: rare
+    head: PIGLIN_BRUTE
+    egg: PIGLIN_BRUTE
+  Pillager:
+    card: "Pillager Card:635030"
+    rarity: common
+    head: PILLAGER
+    egg: PILLAGER
+  Polar Bear:
+    card: "Polar Bear Card:635120"
+    rarity: rare
+    head: POLAR_BEAR
+    egg: POLAR_BEAR
+  Pufferfish:
+    card: "Pufferfish Card:635031"
+    rarity: common
+    head: PUFFERFISH
+    egg: PUFFERFISH
+  Rabbit:
+    card: "Rabbit Card:635032"
+    rarity: common
+    head: RABBIT
+    egg: RABBIT
+  Raccoon:
+    card: "Raccoon Card:635320"
+    rarity: common
+    head: nm_raccoon
+  Rat:
+    card: "Rat Card:635321"
+    rarity: common
+    head: nm_rat_brown
+  Ravager:
+    card: "Ravager Card:635121"
+    rarity: rare
+    head: RAVAGER
+    egg: RAVAGER
+  Reindeer:
+    card: "Reindeer Card:635359"
+    rarity: rare
+    head: nm_reindeer
+  Robin:
+    card: "Robin Card:635322"
+    rarity: common
+    head: nm_robin
+  Salmon:
+    card: "Salmon Card:635033"
+    rarity: common
+    head: SALMON
+    egg: SALMON
+  Sculk Crabby:
+    card: "Sculk Crabby Card:635323"
+    rarity: common
+    head: sculk_crabby
+  Sculk Screamer:
+    card: "Sculk Screamer Card:635360"
+    rarity: rare
+    head: sculk_screamer
+  Sculk Sentinel:
+    card: "Sculk Sentinel Card:635361"
+    rarity: rare
+    head: sculk_sentinel
+  Sculked Crustacean:
+    card: "Sculked Crustacean Card:635362"
+    rarity: rare
+    head: sculked_crustacean
+  Sheep:
+    card:
+      - "Sheep Card:635034"
+      - "Sheep Card:635203"
+    rarity: common
+    head: SHEEP
+    egg: SHEEP
+  Shulker:
+    card: "Shulker Card:635035"
+    rarity: common
+    head: SHULKER
+    egg: SHULKER
+  Silverfish:
+    card: "Silverfish Card:635036"
+    rarity: common
+    head: SILVERFISH
+    egg: SILVERFISH
+  Skeleton:
+    card: "Skeleton Card:635037"
+    rarity: common
+    head: SKELETON
+    egg: SKELETON
+  Skeleton Horse:
+    card: "Skeleton Horse Card:635122"
+    rarity: rare
+    head: SKELETON_HORSE
+    egg: SKELETON_HORSE
+  Slime:
+    card: "Slime Card:635123"
+    rarity: rare
+    head: SLIME
+    egg: SLIME
+  Snake:
+    card: "Snake Card:635325"
+    rarity: common
+    head: nm_snake_cobra
+  Sniffer:
+    card: "Sniffer Card:635124"
+    rarity: rare
+    head: SNIFFER
+    egg: SNIFFER
+  Snow Golem:
+    card: "Snow Golem Card:635005"
+    rarity: common
+    head: SNOW_GOLEM
+    egg: SNOW_GOLEM
+  Soul Bearer:
+    card: "Soul Bearer Card:635363"
+    rarity: rare
+    head: soul_bearer
+  Spider:
+    card: "Spider Card:635038"
+    rarity: common
+    head: SPIDER
+    egg: SPIDER
+  Squid:
+    card: "Squid Card:635039"
+    rarity: common
+    head: SQUID
+    egg: SQUID
+  Stray:
+    card: "Stray Card:635125"
+    rarity: rare
+    head: STRAY
+    egg: STRAY
+  Strider:
+    card: "Strider Card:635040"
+    rarity: common
+    head: STRIDER
+    egg: STRIDER
+  Tadpole:
+    card: "Tadpole Card:635006"
+    rarity: common
+    head: TADPOLE
+    egg: TADPOLE
+  Trader Llama:
+    card: "Trader Llama Card:635126"
+    rarity: rare
+    head: TRADER_LLAMA
+    egg: TRADER_LLAMA
+  Tropical Fish:
+    card: "Tropical Fish Card:635127"
+    rarity: rare
+    head: TROPICAL_FISH
+    egg: TROPICAL_FISH
+  Turtle:
+    card: "Turtle Card:635128"
+    rarity: rare
+    head: TURTLE
+    egg: TURTLE
+  Vex:
+    card: "Vex Card:635129"
+    rarity: rare
+    head: VEX
+    egg: VEX
+  Villager:
+    card: "Villager Card:635041"
+    rarity: common
+    head: VILLAGER
+    egg: VILLAGER
+  Vindicator:
+    card: "Vindicator Card:635130"
+    rarity: rare
+    head: VINDICATOR
+    egg: VINDICATOR
+  Wandering Trader:
+    card: "Wandering Trader Card:635131"
+    rarity: rare
+    head: WANDERING_TRADER
+    egg: WANDERING_TRADER
+  Witch:
+    card: "Witch Card:635132"
+    rarity: rare
+    head: WITCH
+    egg: WITCH
+  Wither Skeleton:
+    card: "Wither Skeleton Card:635133"
+    rarity: rare
+    head: WITHER_SKELETON
+    egg: WITHER_SKELETON
+  Wolf:
+    card: "Wolf Card:635134"
+    rarity: rare
+    head: WOLF
+    egg: WOLF
+  Zebra:
+    card: "Zebra Card:635331"
+    rarity: common
+    head: nm_zebra
+  Zoglin:
+    card: "Zoglin Card:635042"
+    rarity: common
+    head: ZOGLIN
+    egg: ZOGLIN
+  Zombie:
+    card: "Zombie Card:635043"
+    rarity: common
+    head: ZOMBIE
+    egg: ZOMBIE
+  Zombie Horse:
+    card: "Zombie Horse Card:635004"
+    rarity: common
+    head: ZOMBIE_HORSE
+    egg: ZOMBIE_HORSE
+  Zombie Nautilus:
+    card: "Zombie Nautilus Card:635364"
+    rarity: rare
+    head: ZOMBIE_NAUTILUS
+    egg: ZOMBIE_NAUTILUS
+  Zombie Villager:
+    card: "Zombie Villager Card:635135"
+    rarity: rare
+    head: ZOMBIE_VILLAGER
+    egg: ZOMBIE_VILLAGER
+  Zombified Piglin:
+    card: "Zombified Piglin Card:635044"
+    rarity: common
+    head: ZOMBIFIED_PIGLIN
+    egg: ZOMBIFIED_PIGLIN

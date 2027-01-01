@@ -5,6 +5,7 @@ import collectionlog.anticheat.ContainerTrackingManager;
 import collectionlog.anticheat.ItemTrackingManager;
 import collectionlog.boxes.BoxManager;
 import collectionlog.boxes.Boxes;
+import collectionlog.cardtrader.CardTrader;
 import collectionlog.collections.CollectionDefinition;
 import collectionlog.collections.CollectionLoader;
 import collectionlog.collections.InsertCollectionLoader;
@@ -142,6 +143,7 @@ public class CollectionLogPlugin extends JavaPlugin {
     private BoxManager boxManager;
     private ItemBoxPrizes itemBoxPrizes;
     private ItemBoxListener itemBoxListener;
+    private CardTrader cardTrader;
     private DebugItemListener debugItemListener;
     private boolean mythicMobsAvailable;
 
@@ -300,6 +302,7 @@ public class CollectionLogPlugin extends JavaPlugin {
             itemBoxPrizes = new ItemBoxPrizes(this);
             itemBoxListener = new ItemBoxListener(this, itemBoxPrizes);
             getServer().getPluginManager().registerEvents(itemBoxListener, this);
+            cardTrader = new CardTrader(this, mobHeadDropListener);
             getServer().getPluginManager().registerEvents(new PlayerFishListener(this), this);
             getServer().getPluginManager().registerEvents(new CraftItemListener(this), this);
             getServer().getPluginManager().registerEvents(new InventoryClickListener(this), this);
@@ -583,6 +586,10 @@ public class CollectionLogPlugin extends JavaPlugin {
             itemBoxListener.shutdown();
         }
 
+        if (cardTrader != null) {
+            cardTrader.shutdown();
+        }
+
         // Finish storing and taking box items while the database is still open
         if (boxManager != null) {
             boxManager.shutdown();
@@ -796,6 +803,10 @@ public class CollectionLogPlugin extends JavaPlugin {
 
     public ItemBoxPrizes getItemBoxPrizes() {
         return itemBoxPrizes;
+    }
+
+    public CardTrader getCardTrader() {
+        return cardTrader;
     }
 
     public BoxManager getBoxManager() {
