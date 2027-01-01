@@ -103,6 +103,9 @@
     "MYTHIC:3479": "Robin Head",
     "MYTHIC:4266": "Shark Head",
     "MYTHIC:50110": "Snake Head",
-    "MYTHIC:57145": "Zebra Head"
+    "MYTHIC:57145": "Zebra Head",
+    "WITHER": "6829",
+    "ZOGLIN": "36388",
+    "ZOMBIE_HORSE": "33747"
   }
 }
