@@ -67,6 +67,11 @@ mob-drops:
   # Enable/disable spawn egg drops
   spawn-eggs-enabled: true
 
+item_box:
+  # How many Random Item Boxes a player can open in 24 hours, starting from their first one.
+  # The prizes are in item_box.yml
+  daily_limit: 3
+
 teleport:
   # Default maximum number of homes (capped at 18)
   max_homes: 5

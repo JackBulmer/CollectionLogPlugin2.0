@@ -23,6 +23,8 @@ import collectionlog.commands.PerksCommand;
 import collectionlog.commands.TagsCommand;
 import collectionlog.commands.TunnelMinerCommand;
 import collectionlog.commands.VeinMinerCommand;
+import collectionlog.itembox.ItemBoxListener;
+import collectionlog.itembox.ItemBoxPrizes;
 import collectionlog.leaderboard.HologramManager;
 import collectionlog.leaderboard.LeaderboardManager;
 import collectionlog.listeners.*;
@@ -138,6 +140,7 @@ public class CollectionLogPlugin extends JavaPlugin {
     private HologramManager hologramManager;
     private MobHeadDropListener mobHeadDropListener;
     private BoxManager boxManager;
+    private ItemBoxPrizes itemBoxPrizes;
     private DebugItemListener debugItemListener;
     private boolean mythicMobsAvailable;
 
@@ -293,6 +296,8 @@ public class CollectionLogPlugin extends JavaPlugin {
             mobHeadDropListener = new MobHeadDropListener(this);
             getServer().getPluginManager().registerEvents(mobHeadDropListener, this);
             boxManager = Boxes.register(this, mobHeadDropListener);
+            itemBoxPrizes = new ItemBoxPrizes(this);
+            getServer().getPluginManager().registerEvents(new ItemBoxListener(this, itemBoxPrizes), this);
             getServer().getPluginManager().registerEvents(new PlayerFishListener(this), this);
             getServer().getPluginManager().registerEvents(new CraftItemListener(this), this);
             getServer().getPluginManager().registerEvents(new InventoryClickListener(this), this);
@@ -779,6 +784,10 @@ public class CollectionLogPlugin extends JavaPlugin {
 
     public HomesGUI getHomesGUI() {
         return homesGUI;
+    }
+
+    public ItemBoxPrizes getItemBoxPrizes() {
+        return itemBoxPrizes;
     }
 
     public BoxManager getBoxManager() {

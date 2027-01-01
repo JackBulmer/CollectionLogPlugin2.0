@@ -400,6 +400,13 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
             }
         }
 
+        // Reload Random Item Box prizes, which come from the collections
+        if (plugin.getItemBoxPrizes() != null) {
+            sender.sendMessage(plugin.getItemBoxPrizes().load()
+                    ? "§a✓ Reloaded item_box.yml"
+                    : "§c⚠ item_box.yml has a mistake, so the old prizes were kept. Check the server log");
+        }
+
         // Reload milestones
         MilestoneManager milestoneManager = plugin.getMilestoneManager();
         if (milestoneManager != null) {
