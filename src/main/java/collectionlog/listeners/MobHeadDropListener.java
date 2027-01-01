@@ -12,6 +12,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.Creaking;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Item;
@@ -20,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.configuration.ConfigurationSection;
@@ -45,6 +47,9 @@ import java.util.logging.Level;
  * Handles mob head and spawn egg drops when mobs are killed by players.
  */
 public class MobHeadDropListener implements Listener {
+    /** A Creaking disappears by itself when it gets further than 34 blocks from its heart. */
+    private static final double CREAKING_RANGE = 40;
+
     private final CollectionLogPlugin plugin;
     private final Random random;
     private final HeadDatabaseAPI hdbAPI;
@@ -80,7 +85,32 @@ public class MobHeadDropListener implements Listener {
         if (killer == null) {
             return;
         }
+        dropHeadAndEgg(entity);
+    }
 
+    /**
+     * A Creaking can't be hurt: it crumbles when its heart is broken, without a death event. So breaking
+     * the heart counts as killing it.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCreakingHeartBreak(BlockBreakEvent event) {
+        if (event.getBlock().getType() != Material.CREAKING_HEART) {
+            return;
+        }
+        Location heart = event.getBlock().getLocation();
+        // One that is already crumbling is still there for a moment, but counts as dead
+        heart.getWorld().getNearbyEntities(heart, CREAKING_RANGE, CREAKING_RANGE, CREAKING_RANGE,
+                        entity -> entity instanceof Creaking creaking && !creaking.isDead() && isHome(creaking, heart))
+                .stream().findFirst().ifPresent(this::dropHeadAndEgg);
+    }
+
+    private static boolean isHome(Creaking creaking, Location heart) {
+        Location home = creaking.getHome();
+        return home != null && home.getBlock().equals(heart.getBlock());
+    }
+
+    /** Drops them at the normal chances, for a mob killed by a player. */
+    private void dropHeadAndEgg(Entity entity) {
         int spawnEggChance = plugin.getConfig().getInt("mob-drops.spawn-egg-chance", 10);
         boolean spawnEggsEnabled = plugin.getConfig().getBoolean("mob-drops.spawn-eggs-enabled", true);
         boolean mobHeadsEnabled = plugin.getConfig().getBoolean("mob-drops.mob-heads-enabled", true);
@@ -422,6 +452,10 @@ public class MobHeadDropListener implements Listener {
         MOB_HEAD_IDS.put(EntityType.NAUTILUS, "123263");
         MOB_HEAD_IDS.put(EntityType.PARCHED, "123518");
         MOB_HEAD_IDS.put(EntityType.ZOMBIE_NAUTILUS, "123260");
+        MOB_HEAD_IDS.put(EntityType.WITHER, "6829");
+        MOB_HEAD_IDS.put(EntityType.ZOGLIN, "36388");
+        MOB_HEAD_IDS.put(EntityType.ZOMBIE_HORSE, "33747");
+        MOB_HEAD_IDS.put(EntityType.CREAKING, "112834");
     }
 
     // ========== SPAWN EGG MATERIALS ==========
@@ -511,5 +545,8 @@ public class MobHeadDropListener implements Listener {
         SPAWN_EGG_MATERIALS.put(EntityType.PARCHED, Material.PARCHED_SPAWN_EGG);
         SPAWN_EGG_MATERIALS.put(EntityType.ZOMBIE_NAUTILUS, Material.ZOMBIE_NAUTILUS_SPAWN_EGG);
         SPAWN_EGG_MATERIALS.put(EntityType.ZOGLIN, Material.ZOGLIN_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.ZOMBIE_HORSE, Material.ZOMBIE_HORSE_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.WITHER, Material.WITHER_SPAWN_EGG);
+        SPAWN_EGG_MATERIALS.put(EntityType.CREAKING, Material.CREAKING_SPAWN_EGG);
     }
 }

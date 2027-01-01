@@ -60,29 +60,9 @@ public class SpecialCollectionLoader {
                 return;
             }
 
-            List<String> items;
-            try (InputStream inputStream = stream) {
-                // Handle different JSON formats
-                if (type == SpecialCollectionType.MOB_HEADS) {
-                    // Special handling for mob_heads.json (has vanilla/custom structure)
-                    items = loadMobHeads(inputStream);
-                } else if (type.isPerItemMaterial()) {
-                    // Per-item material CMD collections
-                    items = loadCustomModelDataItemsWithMaterial(inputStream);
-                } else if (type == SpecialCollectionType.JB_FISHING_PLUS || type == SpecialCollectionType.TCG) {
-                    // Custom model data items (has name, rarity, customModelData)
-                    items = loadCustomModelDataItems(inputStream);
-                } else {
-                    // Simple string arrays
-                    Type listType = new TypeToken<List<String>>() { }.getType();
-                    try (InputStreamReader reader = new InputStreamReader(inputStream)) {
-                        items = gson.fromJson(reader, listType);
-                    }
-
-                    if (type == SpecialCollectionType.ENCHANTMENTS) {
-                        items = expandEnchantmentLevels(items);
-                    }
-                }
+            List<String> items = readItems(type, stream);
+            if (type == SpecialCollectionType.MOB_HEADS || type == SpecialCollectionType.SPAWN_EGGS) {
+                addMissingEntries(type, fileName, items);
             }
 
             CollectionDefinition collection = new CollectionDefinition(
@@ -98,6 +78,50 @@ public class SpecialCollectionLoader {
 
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to load special collection: " + type.getJsonFile(), e);
+        }
+    }
+
+    private List<String> readItems(SpecialCollectionType type, InputStream stream) throws IOException {
+        List<String> items;
+        try (InputStream inputStream = stream) {
+            // Handle different JSON formats
+            if (type == SpecialCollectionType.MOB_HEADS) {
+                // Special handling for mob_heads.json (has vanilla/custom structure)
+                items = loadMobHeads(inputStream);
+            } else if (type.isPerItemMaterial()) {
+                // Per-item material CMD collections
+                items = loadCustomModelDataItemsWithMaterial(inputStream);
+            } else if (type == SpecialCollectionType.JB_FISHING_PLUS || type == SpecialCollectionType.TCG) {
+                // Custom model data items (has name, rarity, customModelData)
+                items = loadCustomModelDataItems(inputStream);
+            } else {
+                // Simple string arrays
+                Type listType = new TypeToken<List<String>>() { }.getType();
+                try (InputStreamReader reader = new InputStreamReader(inputStream)) {
+                    items = gson.fromJson(reader, listType);
+                }
+
+                if (type == SpecialCollectionType.ENCHANTMENTS) {
+                    items = expandEnchantmentLevels(items);
+                }
+            }
+        }
+        return items != null ? items : new ArrayList<>();
+    }
+
+    /**
+     * Adds heads and eggs that are new in the plugin. Servers keep their own copy of these files from the
+     * first start, so otherwise new ones would drop but never count. The server's file isn't changed.
+     */
+    private void addMissingEntries(SpecialCollectionType type, String fileName, List<String> items) throws IOException {
+        InputStream pluginFile = plugin.getResource("special_collections/" + fileName);
+        if (pluginFile == null) {
+            return;
+        }
+        List<String> missing = MissingEntries.find(items, readItems(type, pluginFile));
+        if (!missing.isEmpty()) {
+            items.addAll(missing);
+            plugin.getLogger().info("Added entries that are not in this server's " + fileName + ": " + String.join(", ", missing));
         }
     }
 
