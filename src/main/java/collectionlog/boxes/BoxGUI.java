@@ -1,5 +1,6 @@
 package collectionlog.boxes;
 
+import collectionlog.utils.InventoryRoom;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -90,23 +91,11 @@ class BoxGUI implements Listener {
     }
 
     private void takeIfRoom(Player player, BoxMenu menu, String type, ItemStack item, int wanted) {
-        int amount = Math.min(wanted, countRoom(player, item));
+        int amount = Math.min(wanted, InventoryRoom.count(player, item));
         if (amount == 0) {
             player.sendMessage("§cYour inventory is full.");
             return;
         }
         boxManager.take(player, menu.getBox(), type, item, amount);
-    }
-
-    private static int countRoom(Player player, ItemStack item) {
-        int room = 0;
-        for (ItemStack content : player.getInventory().getStorageContents()) {
-            if (content == null || content.getType().isAir()) {
-                room += item.getMaxStackSize();
-            } else if (content.isSimilar(item)) {
-                room += Math.max(0, item.getMaxStackSize() - content.getAmount());
-            }
-        }
-        return room;
     }
 }

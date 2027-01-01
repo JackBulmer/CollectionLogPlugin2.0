@@ -81,7 +81,7 @@ public class PrizeTableTest {
 
     @Test
     public void amountsStayBetweenMinAndMax() {
-        PrizeTable table = create(new TierSettings("Uncommon", 1, 2, 4, false, List.of()));
+        PrizeTable table = create(new TierSettings("uncommon", "Uncommon", 1, 2, 4, false, List.of()));
         boolean[] seen = new boolean[5];
         Random random = new Random(1);
         for (int i = 0; i < 1_000; i++) {
@@ -90,6 +90,19 @@ public class PrizeTableTest {
             seen[prize.amount()] = true;
         }
         assertTrue(seen[2] && seen[3] && seen[4]);
+    }
+
+    @Test
+    public void climbsFromTheBottomUpToTheWonTier() {
+        PrizeTable table = create(
+                tier("Jackpot", 1, "DIAMOND"),
+                tier("Empty", 5, "MISSING"),
+                tier("Rare", 10, "DIAMOND_SWORD"),
+                tier("Off", 0, "STONE"),
+                tier("Common", 70));
+        assertEquals(List.of("Common"), climb(table, 4));
+        assertEquals(List.of("Common", "Rare"), climb(table, 2));
+        assertEquals(List.of("Common", "Rare", "Jackpot"), climb(table, 0));
     }
 
     @Test
@@ -104,7 +117,11 @@ public class PrizeTableTest {
     }
 
     private static TierSettings tier(String name, double chance, String... patterns) {
-        return new TierSettings(name, chance, 1, 1, false, List.of(patterns));
+        return new TierSettings(name.toLowerCase(), name, chance, 1, 1, false, List.of(patterns));
+    }
+
+    private static List<String> climb(PrizeTable table, int tier) {
+        return table.getClimbTo(table.getTiers().get(tier).settings()).stream().map(TierSettings::name).toList();
     }
 
     private static List<String> items(PrizeTable table, int tier) {

@@ -12,10 +12,11 @@ import java.util.regex.Pattern;
 /** Sorts items into tiers, and picks random prizes from them. */
 final class PrizeTable {
     /**
+     * @param key      the tier's name in item_box.yml, which also names its pictures
      * @param chance   compared with the other tiers' chances, so they don't have to add up to 100
      * @param patterns item names, where a star means "anything". Empty means every item no other tier has
      */
-    record TierSettings(String name, double chance, int min, int max, boolean announce, List<String> patterns) {
+    record TierSettings(String key, String name, double chance, int min, int max, boolean announce, List<String> patterns) {
         boolean takesEverythingElse() {
             return patterns.isEmpty();
         }
@@ -102,6 +103,20 @@ final class PrizeTable {
         TierSettings settings = picked.settings();
         String item = picked.items().get(random.nextInt(picked.items().size()));
         return new Prize(settings, item, random.nextInt(settings.min(), settings.max() + 1));
+    }
+
+    /** @return the tiers that can be won, from the bottom of the file up to this one */
+    List<TierSettings> getClimbTo(TierSettings tier) {
+        List<TierSettings> climb = new ArrayList<>();
+        for (Tier next : tiers.reversed()) {
+            if (canBeWon(next)) {
+                climb.add(next.settings());
+            }
+            if (next.settings().equals(tier)) {
+                break;
+            }
+        }
+        return climb;
     }
 
     private double getTotalChance() {
