@@ -328,6 +328,7 @@ public class CollectionLogPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(new DoublSnifferFlowersListener(this), this);
             getServer().getPluginManager().registerEvents(new FortuneWheatListener(this), this);
             getServer().getPluginManager().registerEvents(new SugarCaneBoneMealListener(this), this);
+            getServer().getPluginManager().registerEvents(new WitherEggSpawnerListener(), this);
             getServer().getPluginManager().registerEvents(new OpenableShulkersListener(this), this);
             getServer().getPluginManager().registerEvents(new FastGhastRidingListener(this), this);
             getServer().getPluginManager().registerEvents(largerEnderChestListener, this);
