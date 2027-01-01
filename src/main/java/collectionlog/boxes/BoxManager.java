@@ -2,10 +2,12 @@ package collectionlog.boxes;
 
 import collectionlog.CollectionLogPlugin;
 import collectionlog.anticheat.ItemTrackingManager;
+import collectionlog.boxes.BoxDAO.StoredBox;
 import collectionlog.boxes.BoxDAO.StoredType;
 import collectionlog.database.DatabaseType;
 import collectionlog.utils.ItemCodec;
 import org.bukkit.Location;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.IllegalPluginAccessException;
@@ -15,7 +17,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.EnumMap;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
@@ -24,7 +26,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -72,10 +74,55 @@ public class BoxManager {
 
     /** Undoes {@link #unlock}. */
     public void lock(UUID playerId, BoxType box) {
-        run(conn -> {
-            BoxDAO.lock(conn, playerId, box);
-            return null;
-        }, done -> { }, error -> logError("lock the " + box.getDisplayName() + " of " + playerId, error));
+        run(conn -> BoxDAO.lock(conn, playerId, box), done -> { }, error -> logError("lock the " + box.getDisplayName() + " of " + playerId, error));
+    }
+
+    public void addByAdmin(CommandSender admin, UUID playerId, String playerName, BoxType box) {
+        unlock(playerId, box, unlocked -> {
+            if (!unlocked) {
+                admin.sendMessage("§e" + playerName + " already has the " + box.getDisplayName() + ".");
+                return;
+            }
+            BoxMenu menu = getOpenMenu(playerId, box);
+            if (menu != null) {
+                menu.setUnlocked(true);
+                menu.draw();
+            }
+            admin.sendMessage("§aGave the " + box.getDisplayName() + " to " + playerName + ".");
+            tell(playerId, "§aYou were given the " + box.getDisplayName() + "! Open it with §f/" + box.getCommand() + "§a.");
+        }, error -> {
+            logError("give the " + box.getDisplayName() + " to " + playerName, error);
+            admin.sendMessage("§cSomething went wrong. " + playerName + " was not given the " + box.getDisplayName() + ".");
+        });
+    }
+
+    /** The items stay saved: the player can take them out, but not store any more. */
+    public void removeByAdmin(CommandSender admin, UUID playerId, String playerName, BoxType box) {
+        run(conn -> BoxDAO.lock(conn, playerId, box), result -> {
+            String itemsLeft = String.format(Locale.UK, "%,d", result.itemsLeft());
+            if (!result.removed()) {
+                admin.sendMessage("§e" + playerName + " doesn't have the " + box.getDisplayName() + "."
+                        + (result.itemsLeft() > 0 ? " They still have " + itemsLeft + " items to take out." : ""));
+                return;
+            }
+
+            setAutoStoring(playerId, box, false);
+            BoxMenu menu = getOpenMenu(playerId, box);
+            if (menu != null) {
+                menu.setUnlocked(false);
+                menu.draw();
+                closeIfFinished(playerId, menu);
+            }
+
+            admin.sendMessage("§aRemoved the " + box.getDisplayName() + " from " + playerName + "."
+                    + (result.itemsLeft() > 0 ? " They can still take out the " + itemsLeft + " items in it ("
+                    + result.typesLeft() + (result.typesLeft() == 1 ? " type)." : " types).") : ""));
+            tell(playerId, "§eYour " + box.getDisplayName() + " was removed."
+                    + (result.itemsLeft() > 0 ? " You can still take your items out with §f/" + box.getCommand() + "§e." : ""));
+        }, error -> {
+            logError("remove the " + box.getDisplayName() + " from " + playerName, error);
+            admin.sendMessage("§cSomething went wrong. " + playerName + " still has the " + box.getDisplayName() + ".");
+        });
     }
 
     public void toggleAutoStore(Player player, BoxType box) {
@@ -145,10 +192,10 @@ public class BoxManager {
         });
     }
 
-    private BoxMenu createMenu(UUID playerId, BoxType box, List<StoredType> stored) {
+    private BoxMenu createMenu(UUID playerId, BoxType box, StoredBox stored) {
         BoxMenu menu = new BoxMenu(box, plugin.getSpecialCollectionLoader().getSpecialCollection(box.getCollectionId()),
-                isAutoStoring(playerId, box));
-        for (StoredType type : stored) {
+                stored.unlocked(), isAutoStoring(playerId, box));
+        for (StoredType type : stored.types()) {
             ItemStack item = null;
             try {
                 item = ItemCodec.fromText(type.itemData());
@@ -162,12 +209,27 @@ public class BoxManager {
     }
 
     private void updateOpenMenu(UUID playerId, BoxType box, String signature, long amount, ItemStack item) {
-        Player player = plugin.getServer().getPlayer(playerId);
-        if (player != null
-                && player.getOpenInventory().getTopInventory().getHolder() instanceof BoxMenu menu
-                && menu.getBox() == box) {
+        BoxMenu menu = getOpenMenu(playerId, box);
+        if (menu != null) {
             menu.setStored(signature, amount, item);
             menu.draw();
+        }
+    }
+
+    /** @return the player's open menu for this box, or null if they don't have it open */
+    private BoxMenu getOpenMenu(UUID playerId, BoxType box) {
+        Player player = plugin.getServer().getPlayer(playerId);
+        return player != null
+                && player.getOpenInventory().getTopInventory().getHolder() instanceof BoxMenu menu
+                && menu.getBox() == box ? menu : null;
+    }
+
+    /** Closes a removed box once the last item has been taken out. */
+    private void closeIfFinished(UUID playerId, BoxMenu menu) {
+        Player player = plugin.getServer().getPlayer(playerId);
+        if (player != null && !menu.isUnlocked() && menu.isEmpty()) {
+            player.closeInventory();
+            player.sendMessage("§eYour " + menu.getBox().getDisplayName() + " is empty, so it is now locked.");
         }
     }
 
@@ -209,6 +271,7 @@ public class BoxManager {
             if (leftOver > 0) {
                 putBack(target.getUniqueId(), target.getLocation(), box, signature, copy, leftOver);
             }
+            return leftOver == 0;
         });
     }
 
@@ -222,11 +285,13 @@ public class BoxManager {
                 drop.setPickupDelay(THROWN_ITEM_PICKUP_DELAY_TICKS);
                 drop.setVelocity(eyes.getDirection().multiply(THROW_SPEED));
             });
+            return true;
         });
     }
 
+    /** @param handOver gives the items to the player, and returns false if any went back in the box */
     private void takeOut(Player player, BoxType box, String signature, ItemStack copy, int amount,
-                         BiConsumer<Player, ItemStack> handOver) {
+                         BiPredicate<Player, ItemStack> handOver) {
         UUID playerId = player.getUniqueId();
         Location location = player.getLocation();
         run(conn -> BoxDAO.take(conn, playerId, box, signature, amount), result -> {
@@ -235,10 +300,14 @@ public class BoxManager {
                 return;
             }
             Player target = getPlayerWhoCanHoldItems(playerId);
-            if (target != null) {
-                handOver.accept(target, withAmount(copy, result.taken()));
-            } else {
+            if (target == null) {
                 putBack(playerId, location, box, signature, copy, result.taken());
+                return;
+            }
+            boolean allHandedOver = handOver.test(target, withAmount(copy, result.taken()));
+            BoxMenu menu = getOpenMenu(playerId, box);
+            if (allHandedOver && menu != null) {
+                closeIfFinished(playerId, menu);
             }
         }, error -> {
             logError("take " + amount + " " + signature + " for " + playerId, error);

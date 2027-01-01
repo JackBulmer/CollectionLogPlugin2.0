@@ -781,6 +781,10 @@ public class CollectionLogPlugin extends JavaPlugin {
         return homesGUI;
     }
 
+    public BoxManager getBoxManager() {
+        return boxManager;
+    }
+
     public TeleportAdminCommand getTeleportAdminCommand() {
         return teleportAdminCommand;
     }

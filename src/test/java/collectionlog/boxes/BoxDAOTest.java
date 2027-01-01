@@ -1,5 +1,6 @@
 package collectionlog.boxes;
 
+import collectionlog.boxes.BoxDAO.RemoveResult;
 import collectionlog.boxes.BoxDAO.StoredType;
 import collectionlog.boxes.BoxDAO.TakeResult;
 import collectionlog.database.DatabaseType;
@@ -76,6 +77,31 @@ public class BoxDAOTest {
     }
 
     @Test
+    public void removedBoxKeepsItsItemsUntilTheyAreTakenOut() throws SQLException {
+        unlock(BoxType.EGG);
+        add("copy", 70);
+        assertEquals(new RemoveResult(true, 70, 1), BoxDAO.lock(conn, player, BoxType.EGG));
+        assertEquals(new RemoveResult(false, 70, 1), BoxDAO.lock(conn, player, BoxType.EGG));
+
+        assertFalse(BoxDAO.load(conn, player, BoxType.EGG).orElseThrow().unlocked());
+        assertEquals(List.of(new StoredType(COW, 70, "copy")), contents());
+        take(70);
+        assertEquals(Optional.empty(), BoxDAO.load(conn, player, BoxType.EGG));
+    }
+
+    @Test
+    public void givingARemovedBoxBackRestoresItWithAutomaticStoringOff() throws SQLException {
+        unlock(BoxType.EGG);
+        BoxDAO.toggleAutoStore(conn, player, BoxType.EGG);
+        add("copy", 5);
+        BoxDAO.lock(conn, player, BoxType.EGG);
+        assertTrue(unlock(BoxType.EGG));
+        assertTrue(BoxDAO.load(conn, player, BoxType.EGG).orElseThrow().unlocked());
+        assertEquals(List.of(new StoredType(COW, 5, "copy")), contents());
+        assertEquals(EnumSet.noneOf(BoxType.class), BoxDAO.loadAutoStoring(conn, player));
+    }
+
+    @Test
     public void amountsAddUpPastAStack() throws SQLException {
         unlock(BoxType.EGG);
         assertEquals(64, add("copy", 64));
@@ -129,6 +155,6 @@ public class BoxDAOTest {
     }
 
     private List<StoredType> contents() throws SQLException {
-        return BoxDAO.load(conn, player, BoxType.EGG).orElseThrow();
+        return BoxDAO.load(conn, player, BoxType.EGG).orElseThrow().types();
     }
 }

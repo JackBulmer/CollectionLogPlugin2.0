@@ -1,6 +1,7 @@
 package collectionlog.commands;
 
 import collectionlog.CollectionLogPlugin;
+import collectionlog.boxes.BoxAdminCommand;
 import collectionlog.collections.CollectionDefinition;
 import collectionlog.collections.SubCollectionDefinition;
 import collectionlog.debug.ContainerDebugReport;
@@ -43,10 +44,12 @@ import java.util.logging.Level;
 public class AdminCommands implements CommandExecutor, TabCompleter {
     private final CollectionLogPlugin plugin;
     private final DebugItemListener debugItemListener;
+    private final BoxAdminCommand boxAdminCommand;
 
     public AdminCommands(CollectionLogPlugin plugin) {
         this.plugin = plugin;
         this.debugItemListener = plugin.getDebugItemListener();
+        this.boxAdminCommand = new BoxAdminCommand(plugin.getBoxManager());
     }
 
     @Override
@@ -71,6 +74,7 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
                 case "givelava" -> handleGiveLava(sender, args);
                 case "resethealth" -> handleResetHealth(sender, args);
                 case "teleport" -> handleTeleportAdmin(sender, args);
+                case "itembox" -> boxAdminCommand.handle(sender, args);
                 case "debugitem" -> handleDebugItem(sender);
                 case "debugcontainer" -> handleDebugContainer(sender);
                 default -> {
@@ -788,6 +792,8 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         sender.sendMessage("§7  - Give an infinite lava bucket to a player");
         sender.sendMessage("§e/cl resethealth <player>");
         sender.sendMessage("§7  - Reset player's max health to 20 and revoke extra heart collections");
+        sender.sendMessage("§e/cl itembox <head|egg> <add|remove> <player>");
+        sender.sendMessage("§7  - Give or remove a player's Head Box or Egg Box (they can still take items out)");
         sender.sendMessage("§e/cl debugitem");
         sender.sendMessage("§7  - Toggle debug mode to inspect item signatures (click items to see metadata)");
         sender.sendMessage("§e/cl debugcontainer");
@@ -801,7 +807,7 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
-            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "debugitem", "debugcontainer"));
+            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "itembox", "debugitem", "debugcontainer"));
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("collection")) {
@@ -834,6 +840,10 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
 
         if (args[0].equalsIgnoreCase("teleport") && plugin.getTeleportAdminCommand() != null) {
             return plugin.getTeleportAdminCommand().onTabComplete(args);
+        }
+
+        if (args[0].equalsIgnoreCase("itembox")) {
+            return boxAdminCommand.onTabComplete(args);
         }
 
         if (args.length == 3) {

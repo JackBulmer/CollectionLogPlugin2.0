@@ -35,19 +35,36 @@ class BoxMenu implements InventoryHolder {
 
     private final BoxType box;
     private final CollectionDefinition collection;
-    private final boolean autoStoring;
+    /** False once an admin has removed the box: items can then only be taken out. */
+    private boolean unlocked;
+    private boolean autoStoring;
     private final Inventory inventory;
     /** Every type in the collection's own order, so each one always has the same place. */
     private final List<String> types;
     private final Map<String, Stored> stored = new HashMap<>();
     private int page;
 
-    BoxMenu(BoxType box, CollectionDefinition collection, boolean autoStoring) {
+    BoxMenu(BoxType box, CollectionDefinition collection, boolean unlocked, boolean autoStoring) {
         this.box = box;
         this.collection = collection;
+        this.unlocked = unlocked;
         this.autoStoring = autoStoring;
         this.types = new ArrayList<>(collection.getItems());
         this.inventory = Bukkit.createInventory(this, SIZE, box.getDisplayName());
+    }
+
+    /** Call when an admin gives or removes the box. Automatic storing is off after either. */
+    void setUnlocked(boolean unlocked) {
+        this.unlocked = unlocked;
+        this.autoStoring = false;
+    }
+
+    boolean isUnlocked() {
+        return unlocked;
+    }
+
+    boolean isEmpty() {
+        return stored.values().stream().allMatch(type -> type.amount() <= 0);
     }
 
     /** @param item the copy that was saved, or null to keep the one already known */
@@ -110,14 +127,22 @@ class BoxMenu implements InventoryHolder {
         ItemMeta meta = icon.getItemMeta();
         if (meta != null) {
             meta.setDisplayName("§6" + box.getDisplayName() + " §7(page " + (page + 1) + " of " + getPageCount() + ")");
-            meta.setLore(List.of(
-                    "§eClick an item in your inventory §7to store the stack",
-                    "§eLeft click §7to take 1",
-                    "§eShift click §7to take a stack",
-                    "§eDrop §7to throw away 1, or a stack with Ctrl",
-                    "",
-                    "§7Automatic storing: " + (autoStoring ? "§aon" : "§coff"),
-                    "§7Change it with §f/" + box.getCommand() + " auto"));
+            List<String> lore = new ArrayList<>();
+            if (unlocked) {
+                lore.add("§eClick an item in your inventory §7to store the stack");
+            }
+            lore.add("§eLeft click §7to take 1");
+            lore.add("§eShift click §7to take a stack");
+            lore.add("§eDrop §7to throw away 1, or a stack with Ctrl");
+            lore.add("");
+            if (unlocked) {
+                lore.add("§7Automatic storing: " + (autoStoring ? "§aon" : "§coff"));
+                lore.add("§7Change it with §f/" + box.getCommand() + " auto");
+            } else {
+                lore.add("§cThis box was removed.");
+                lore.add("§cYou can take items out, but not store any.");
+            }
+            meta.setLore(lore);
             icon.setItemMeta(meta);
         }
         return icon;
