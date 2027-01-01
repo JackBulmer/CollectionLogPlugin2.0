@@ -1,6 +1,7 @@
 package collectionlog.cardtrader;
 
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -45,7 +46,16 @@ final class CardPictures {
 
     /** Whether ServerManager's item really is this mob's card. If its ID is wrong, it could be another item. */
     static boolean isCardOf(CardTrade trade, ItemStack card) {
-        return CardStock.signatures(card).contains(trade.mainCard().signature());
+        if (card == null || card.getType() != Material.PAPER || !card.hasItemMeta()) {
+            return false;
+        }
+        ItemMeta meta = card.getItemMeta();
+        if (!meta.hasDisplayName() || !meta.hasCustomModelData()) {
+            return false;
+        }
+        // ServerManager's own items have raw colour codes in their names, such as "&fCow Card"
+        String name = ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', meta.getDisplayName())).trim();
+        return name.equals(trade.mainCard().name()) && meta.getCustomModelData() == trade.mainCard().modelData();
     }
 
     static ItemStack shadow(CardTrade trade) {

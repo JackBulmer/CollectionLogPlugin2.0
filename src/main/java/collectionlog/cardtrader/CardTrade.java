@@ -49,10 +49,14 @@ record CardTrade(String mob, List<TradingCard> cards, CardRarity rarity, String 
             warn.accept(entry.mob() + " can't be traded: it needs a card, a rarity and a head or egg");
             return null;
         }
-        String picture = entry.picture().isBlank()
-                ? PICTURE_START + entry.mob().toLowerCase(Locale.ROOT).replace(' ', '_')
-                : entry.picture().trim();
+        String picture = entry.picture().isBlank() ? defaultPicture(entry.mob(), rarity) : entry.picture().trim();
         return new CardTrade(entry.mob(), List.copyOf(cards), rarity, head, egg, picture);
+    }
+
+    /** Such as mctcg:card_cow, mctcg:card_rare_allay or mctcg:card_ultra_rare_iron_golem. */
+    private static String defaultPicture(String mob, CardRarity rarity) {
+        String rarityPart = rarity == CardRarity.COMMON ? "" : rarity.getKey() + "_";
+        return PICTURE_START + rarityPart + mob.toLowerCase(Locale.ROOT).replace(' ', '_');
     }
 
     private static String findReward(Entry entry, RewardType type, String name, BiPredicate<RewardType, String> exists,
