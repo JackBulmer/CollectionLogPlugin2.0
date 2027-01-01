@@ -2,6 +2,7 @@ package collectionlog.commands;
 
 import collectionlog.CollectionLogPlugin;
 import collectionlog.boxes.BoxAdminCommand;
+import collectionlog.cardtrader.CardTraderCommand;
 import collectionlog.collections.CollectionDefinition;
 import collectionlog.collections.SubCollectionDefinition;
 import collectionlog.debug.ContainerDebugReport;
@@ -47,12 +48,14 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
     private final DebugItemListener debugItemListener;
     private final BoxAdminCommand boxAdminCommand;
     private final ItemBoxAdminCommand itemBoxAdminCommand;
+    private final CardTraderCommand cardTraderCommand;
 
     public AdminCommands(CollectionLogPlugin plugin) {
         this.plugin = plugin;
         this.debugItemListener = plugin.getDebugItemListener();
         this.boxAdminCommand = new BoxAdminCommand(plugin.getBoxManager());
         this.itemBoxAdminCommand = new ItemBoxAdminCommand(plugin);
+        this.cardTraderCommand = new CardTraderCommand(plugin);
     }
 
     @Override
@@ -79,6 +82,7 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
                 case "teleport" -> handleTeleportAdmin(sender, args);
                 case "itembox" -> boxAdminCommand.handle(sender, args);
                 case "randbox" -> itemBoxAdminCommand.handle(sender, args);
+                case "cardtrader" -> cardTraderCommand.handle(sender, args);
                 case "debugitem" -> handleDebugItem(sender);
                 case "debugcontainer" -> handleDebugContainer(sender);
                 default -> {
@@ -409,6 +413,13 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
             sender.sendMessage(plugin.getItemBoxPrizes().load()
                     ? "§a✓ Reloaded item_box.yml"
                     : "§c⚠ item_box.yml has a mistake, so the old prizes were kept. Check the server log");
+        }
+
+        // Reload the card trader. Its prices are in config.yml
+        if (plugin.getCardTrader() != null) {
+            sender.sendMessage(plugin.getCardTrader().reload()
+                    ? "§a✓ Reloaded card_trades.yml"
+                    : "§c⚠ card_trades.yml has a mistake, so the old trades were kept. Check the server log");
         }
 
         // Reload milestones
@@ -807,6 +818,8 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         sender.sendMessage("§7  - Give or remove a player's Head Box or Egg Box (they can still take items out)");
         sender.sendMessage("§e/cl randbox reset <player>");
         sender.sendMessage("§7  - Let a player open Random Item Boxes again before their 24 hours are over");
+        sender.sendMessage("§e/cl cardtrader <spawn|despawn>");
+        sender.sendMessage("§7  - Spawn the card trader where you stand, or remove it");
         sender.sendMessage("§e/cl debugitem");
         sender.sendMessage("§7  - Toggle debug mode to inspect item signatures (click items to see metadata)");
         sender.sendMessage("§e/cl debugcontainer");
@@ -820,7 +833,7 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
-            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "itembox", "randbox", "debugitem", "debugcontainer"));
+            return filterCompletions(args[0], List.of("collection", "item", "perk", "reload", "missing-items", "givelava", "resethealth", "teleport", "itembox", "randbox", "cardtrader", "debugitem", "debugcontainer"));
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("collection")) {
@@ -861,6 +874,10 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
 
         if (args[0].equalsIgnoreCase("randbox")) {
             return itemBoxAdminCommand.onTabComplete(args);
+        }
+
+        if (args[0].equalsIgnoreCase("cardtrader")) {
+            return cardTraderCommand.onTabComplete(args);
         }
 
         if (args.length == 3) {

@@ -75,6 +75,29 @@ item_box:
   # Show an animation when a box is opened. Players can skip it by sneaking
   animation: true
 
+# The card trader swaps trading cards for mob heads and spawn eggs. /cl reload applies changes.
+# Which cards can be traded is in card_trades.yml
+card_trader:
+  # The MythicMobs mob that /cl cardtrader spawn places
+  mob: fantasy_npc_librarian
+
+  # How many cards a head or spawn egg costs, from 1 to 99
+  prices:
+    common:
+      head: 2
+      egg: 4
+    rare:
+      head: 2
+      egg: 4
+    ultra_rare:
+      head: 2
+      egg: 4
+    # Different prices for one mob, with its name from card_trades.yml. For example:
+    #   mobs:
+    #     Iron Golem:
+    #       head: 5
+    #       egg: 10
+
 teleport:
   # Default maximum number of homes (capped at 18)
   max_homes: 5

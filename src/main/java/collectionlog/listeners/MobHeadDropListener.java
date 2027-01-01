@@ -107,11 +107,6 @@ public class MobHeadDropListener implements Listener {
         if (spawnEggsEnabled && random.nextInt(spawnEggChance) == 0) {
             ItemStack spawnEgg = getSpawnEgg(entity.getType());
             if (spawnEgg != null) {
-                ItemMeta meta = spawnEgg.getItemMeta();
-                if (meta != null) {
-                    meta.getPersistentDataContainer().set(spawnEggKey, PersistentDataType.STRING, entity.getType().name());
-                    spawnEgg.setItemMeta(meta);
-                }
                 dropGlowingItem(entity.getWorld(), entity.getLocation(), spawnEgg);
                 spawnParticleEffect(entity.getLocation());
                 plugin.getLogger().info("Spawn Egg Dropped: " + spawnEgg.getType() + " for " + entity.getType());
@@ -189,9 +184,19 @@ public class MobHeadDropListener implements Listener {
         return mobHead;
     }
 
-    private ItemStack getSpawnEgg(EntityType entityType) {
+    /** @return the spawn egg this mob drops, or null if it has none */
+    public ItemStack getSpawnEgg(EntityType entityType) {
         Material eggMaterial = SPAWN_EGG_MATERIALS.get(entityType);
-        return eggMaterial != null ? new ItemStack(eggMaterial) : null;
+        if (eggMaterial == null) {
+            return null;
+        }
+        ItemStack spawnEgg = new ItemStack(eggMaterial);
+        ItemMeta meta = spawnEgg.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(spawnEggKey, PersistentDataType.STRING, entityType.name());
+            spawnEgg.setItemMeta(meta);
+        }
+        return spawnEgg;
     }
 
     private Optional<String> isMythicMob(Entity entity) {
@@ -250,6 +255,11 @@ public class MobHeadDropListener implements Listener {
         }
 
         return mobHead;
+    }
+
+    /** Whether custom_mob_heads.yml has a head for this MythicMobs name or skin ID. */
+    public boolean hasCustomMobHead(String internalName) {
+        return SkinHeads.get(internalName) != null || customMobHeads.containsKey(internalName.toLowerCase(Locale.ROOT));
     }
 
     /** Tagged with the head's ID instead of the mob's name, so heads from different mobs stack. */
