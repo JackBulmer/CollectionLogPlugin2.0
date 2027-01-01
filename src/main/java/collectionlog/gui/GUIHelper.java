@@ -138,26 +138,6 @@ public final class GUIHelper {
         return button;
     }
 
-    public static ItemStack createFilterButton(boolean showUncollectedOnly) {
-        ItemStack button = new ItemStack(showUncollectedOnly ? Material.PAPER : Material.HOPPER);
-        ItemMeta meta = button.getItemMeta();
-        if (meta == null) {
-            return button;
-        }
-
-        if (showUncollectedOnly) {
-            meta.setCustomModelData(100001);
-            meta.setDisplayName(ChatColor.GOLD + "Filter: Uncollected Only");
-            meta.setLore(List.of(ChatColor.GRAY + "Click to show all items"));
-        } else {
-            meta.setDisplayName(ChatColor.GOLD + "Filter: Showing All");
-            meta.setLore(List.of(ChatColor.GRAY + "Click to show only uncollected items"));
-        }
-
-        button.setItemMeta(meta);
-        return button;
-    }
-
     public static String formatProgressBar(double percentage) {
         int bars = 10;
         int filled = (int) Math.round(Math.max(0.0, Math.min(100.0, percentage)) / 100.0 * bars);
