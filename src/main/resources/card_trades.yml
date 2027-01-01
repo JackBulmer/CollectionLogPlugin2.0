@@ -8,8 +8,9 @@
 #   head:    the mob whose head is given: a Minecraft mob (COW), or a name from custom_mob_heads.yml (nm_bison).
 #            Names added to custom_mob_heads.yml work after a restart
 #   egg:     the Minecraft mob whose spawn egg is given. Leave it out if there is none
-#   picture: only needed if ServerManager's ID for the card is not mctcg:card_ and the mob's name, such as
-#            mctcg:card_blue_tit. The server log warns about cards it can't find
+#   picture: only needed if ServerManager's ID for the card is different from the normal one, which depends on
+#            the rarity: mctcg:card_cow (common), mctcg:card_rare_allay (rare) or
+#            mctcg:card_ultra_rare_iron_golem (ultra_rare). The server log warns about cards it can't find
 
 trades:
   Allay:

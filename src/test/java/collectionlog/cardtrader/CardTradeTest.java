@@ -23,8 +23,16 @@ public class CardTradeTest {
         assertEquals(List.of(new TradingCard("Blue Tit Card", 635304), new TradingCard("Blue Tit Card", 1)), trade.cards());
         assertEquals(CardRarity.ULTRA_RARE, trade.rarity());
         assertEquals("KNOWN", trade.reward(RewardType.EGG));
-        assertEquals("mctcg:card_blue_tit", trade.picture());
+        assertEquals("mctcg:card_ultra_rare_blue_tit", trade.picture());
         assertEquals(List.of(), warnings);
+    }
+
+    @Test
+    public void thePictureDependsOnTheRarityUnlessItIsSet() {
+        List<String> card = List.of("Blue Tit Card:635304");
+        assertEquals("mctcg:card_blue_tit", create(card, "common", "KNOWN", "", "").picture());
+        assertEquals("mctcg:card_rare_blue_tit", create(card, "rare", "KNOWN", "", "").picture());
+        assertEquals("mctcg:other", create(card, "rare", "KNOWN", "", "mctcg:other").picture());
     }
 
     @Test
