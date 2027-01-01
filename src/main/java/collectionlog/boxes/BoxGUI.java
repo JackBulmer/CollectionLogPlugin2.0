@@ -55,6 +55,10 @@ class BoxGUI implements Listener {
         if (clicked == null || clicked.getType().isAir() || event.getClickedInventory() == null) {
             return;
         }
+        if (!menu.isUnlocked()) {
+            player.sendMessage("§cThis box was removed. You can only take items out.");
+            return;
+        }
         BoxItemChecker.Result result = itemChecker.check(menu.getBox(), clicked);
         if (!result.canStore()) {
             player.sendMessage(result.problem());

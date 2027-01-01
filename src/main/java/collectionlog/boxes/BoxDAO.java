@@ -16,6 +16,9 @@ import java.util.UUID;
 /**
  * Saves which boxes a player has unlocked and how many of each type are stored in them.
  *
+ * <p>The two are separate, so a box removed by an admin keeps its items: one that isn't unlocked but
+ * still has items can only be taken from, until it is empty.</p>
+ *
  * <p>Every change to an amount is a single statement, and nothing that can fail comes after it. So if
  * a method throws, nothing was changed and the item can safely be given back.</p>
  */
@@ -24,7 +27,15 @@ final class BoxDAO {
     record StoredType(String signature, long amount, String itemData) {
     }
 
+    /** @param unlocked false if items can only be taken out */
+    record StoredBox(boolean unlocked, List<StoredType> types) {
+    }
+
     record TakeResult(int taken, long left) {
+    }
+
+    /** @param removed false if the box wasn't unlocked */
+    record RemoveResult(boolean removed, long itemsLeft, int typesLeft) {
     }
 
     private BoxDAO() {
@@ -39,10 +50,21 @@ final class BoxDAO {
         }
     }
 
-    static void lock(Connection conn, UUID playerId, BoxType box) throws SQLException {
+    /** Removes the unlock but leaves the items, however many there are. */
+    static RemoveResult lock(Connection conn, UUID playerId, BoxType box) throws SQLException {
+        long items;
+        int types;
+        try (PreparedStatement stmt = prepare(conn,
+                "SELECT COUNT(*) AS types_left, COALESCE(SUM(amount), 0) AS items_left FROM player_box_items"
+                        + " WHERE player_uuid = ? AND box = ? AND amount > 0", playerId, box);
+             ResultSet rs = stmt.executeQuery()) {
+            rs.next();
+            items = rs.getLong("items_left");
+            types = rs.getInt("types_left");
+        }
         try (PreparedStatement stmt = prepare(conn,
                 "DELETE FROM player_boxes WHERE player_uuid = ? AND box = ?", playerId, box)) {
-            stmt.executeUpdate();
+            return new RemoveResult(stmt.executeUpdate() > 0, items, types);
         }
     }
 
@@ -76,11 +98,9 @@ final class BoxDAO {
         }
     }
 
-    /** @return everything stored, or empty if the box is locked */
-    static Optional<List<StoredType>> load(Connection conn, UUID playerId, BoxType box) throws SQLException {
-        if (isAutoStoring(conn, playerId, box).isEmpty()) {
-            return Optional.empty();
-        }
+    /** @return the box, or empty if it is locked and has nothing left to take out */
+    static Optional<StoredBox> load(Connection conn, UUID playerId, BoxType box) throws SQLException {
+        boolean unlocked = isAutoStoring(conn, playerId, box).isPresent();
         List<StoredType> stored = new ArrayList<>();
         try (PreparedStatement stmt = prepare(conn,
                 "SELECT signature, amount, item_data FROM player_box_items"
@@ -90,7 +110,7 @@ final class BoxDAO {
                 stored.add(new StoredType(rs.getString("signature"), rs.getLong("amount"), rs.getString("item_data")));
             }
         }
-        return Optional.of(stored);
+        return unlocked || !stored.isEmpty() ? Optional.of(new StoredBox(unlocked, stored)) : Optional.empty();
     }
 
     /**
