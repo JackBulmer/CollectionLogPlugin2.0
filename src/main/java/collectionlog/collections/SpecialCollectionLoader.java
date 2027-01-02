@@ -32,6 +32,7 @@ public class SpecialCollectionLoader {
     private final Plugin plugin;
     private final Gson gson;
     private final Map<String, CollectionDefinition> specialCollections;
+    private final Map<String, String> rarities = new HashMap<>();
 
     public SpecialCollectionLoader(Plugin plugin) {
         this.plugin = plugin;
@@ -44,6 +45,7 @@ public class SpecialCollectionLoader {
      */
     public void loadSpecialCollections() {
         PER_ITEM_MATERIALS.clear();
+        rarities.clear();
         for (SpecialCollectionType type : SpecialCollectionType.values()) {
             loadSpecialCollection(type);
         }
@@ -242,6 +244,9 @@ public class SpecialCollectionLoader {
                 int cmd = cmdObj instanceof Number ? ((Number) cmdObj).intValue() : 0;
 
                 items.add(name + ":" + cmd);
+                if (entry.get("rarity") instanceof String rarity) {
+                    rarities.put(name + ":" + cmd, rarity);
+                }
             }
 
             return items;
@@ -294,6 +299,11 @@ public class SpecialCollectionLoader {
      */
     public static Material getRegisteredMaterial(String signature) {
         return PER_ITEM_MATERIALS.get(signature);
+    }
+
+    /** @return the rarity of a fish or trading card, such as ULTRA_RARE, or null if it has none */
+    public String getRarity(String signature) {
+        return rarities.get(signature);
     }
 
     private List<String> expandEnchantmentLevels(List<String> enchantments) {

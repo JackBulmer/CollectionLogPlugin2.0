@@ -5,7 +5,7 @@ import collectionlog.listeners.MobHeadDropListener;
 import collectionlog.utils.CollectedItemTracker;
 import org.bukkit.command.PluginCommand;
 
-/** Sets up the Egg Box and Head Box. */
+/** Sets up the storage boxes. */
 public final class Boxes {
     private Boxes() {
     }

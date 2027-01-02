@@ -17,7 +17,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Puts eggs and heads straight into a player's box when automatic storing is on.
+ * Puts items straight into a player's box when automatic storing is on.
  *
  * <p>The normal pickup event only happens when at least one of the item fits in the inventory. When
  * none fit, only Paper's PlayerAttemptPickupItemEvent happens. Each handler covers one of those two
@@ -111,14 +111,14 @@ class BoxPickupListener implements Listener {
     /** @return the box this drop should go into, or null to pick it up normally */
     private Match findBox(Player player, Item drop, ItemStack items) {
         for (BoxType box : BoxType.values()) {
-            if (!boxManager.isAutoStoring(player.getUniqueId(), box)
+            if (AutoStore.of(box).stream().noneMatch(autoStore -> boxManager.isAutoStoring(player.getUniqueId(), autoStore))
                     || itemTrackingManager.isPlayerDropped(drop)
                     || playerPlacedTag.isOn(items)
                     || (drop.getOwner() != null && !drop.getOwner().equals(player.getUniqueId()))) {
                 continue;
             }
             BoxItemChecker.Result result = itemChecker.check(box, items);
-            if (result.canStore()) {
+            if (result.canStore() && boxManager.isAutoStoring(player.getUniqueId(), result.autoStore())) {
                 return new Match(box, result);
             }
         }

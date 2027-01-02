@@ -10,9 +10,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** /cl itembox: gives a player the Egg Box or Head Box without a ticket, or removes it. */
+/** /cl itembox: gives a player a box without a ticket, or removes it. */
 public class BoxAdminCommand {
-    private static final String USAGE = "§cUsage: /cl itembox <head|egg> <add|remove> <player>";
+    private static final String USAGE = "§cUsage: /cl itembox <egg|head|fish|tcg> <add|remove> <player>";
 
     private final BoxManager boxManager;
 
@@ -22,7 +22,7 @@ public class BoxAdminCommand {
 
     /** args[0] = "itembox", args[1] = box, args[2] = action, args[3] = player */
     public boolean handle(CommandSender sender, String[] args) {
-        BoxType box = args.length == 4 ? findBox(args[1]) : null;
+        BoxType box = args.length == 4 ? BoxType.find(args[1]) : null;
         String action = args.length == 4 ? args[2].toLowerCase(Locale.ROOT) : "";
         if (box == null || !(action.equals("add") || action.equals("remove"))) {
             sender.sendMessage(USAGE);
@@ -56,9 +56,5 @@ public class BoxAdminCommand {
     private static List<String> filter(String typed, List<String> options) {
         String start = typed.toLowerCase(Locale.ROOT);
         return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(start)).toList();
-    }
-
-    private static BoxType findBox(String id) {
-        return Arrays.stream(BoxType.values()).filter(box -> box.getId().equalsIgnoreCase(id)).findFirst().orElse(null);
     }
 }

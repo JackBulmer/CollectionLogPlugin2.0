@@ -1,31 +1,26 @@
 package collectionlog.cardtrader;
 
-import org.bukkit.Bukkit;
+import collectionlog.utils.ServerManagerPictures;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
-import org.bukkit.plugin.Plugin;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The pictures in the card trader menu. ServerManager makes them, so its methods are called by name.
+ * The pictures in the card trader menu. ServerManager makes them.
  * Without ServerManager, or with an older one, the normal card is shown instead.
  */
 final class CardPictures {
-    static final String PLUGIN = "ServerManager";
-
     static final int BACK = 25106;
     static final int NEXT = 25107;
     static final int PREVIOUS = 25108;
     static final int CARD_PACK = 630001;
 
-    private static final String MENU_PICTURES = "Server.Manager.serverManager.CustomItemManager.MenuPictures";
     private static final String CARD_TRADER = "card_trader";
     private static final String GUILD_MENU = "guild_menu";
     /** The most Minecraft can show on an item. */
@@ -36,7 +31,7 @@ final class CardPictures {
 
     /** @return the item with this full ID, or null if ServerManager doesn't have it */
     static ItemStack createItem(String fullId) {
-        return call("createItem", String.class, fullId, ItemStack.class);
+        return ServerManagerPictures.createItem(fullId);
     }
 
     static ItemStack card(CardTrade trade) {
@@ -60,14 +55,14 @@ final class CardPictures {
 
     static ItemStack shadow(CardTrade trade) {
         NamespacedKey picture = isCardOf(trade, createItem(trade.picture()))
-                ? call("shadowPicture", String.class, trade.picture(), NamespacedKey.class)
+                ? ServerManagerPictures.shadowPicture(trade.picture())
                 : null;
         return picture != null ? picture(picture) : card(trade);
     }
 
     static ItemStack big(CardTrade trade) {
         ItemStack card = card(trade);
-        NamespacedKey picture = call("bigPicture", ItemStack.class, card, NamespacedKey.class);
+        NamespacedKey picture = ServerManagerPictures.bigPicture(card);
         return picture != null ? picture(picture) : card;
     }
 
@@ -126,21 +121,5 @@ final class CardPictures {
         change.accept(meta);
         item.setItemMeta(meta);
         return item;
-    }
-
-    private static <A, R> R call(String method, Class<A> argumentType, A argument, Class<R> resultType) {
-        Plugin serverManager = Bukkit.getPluginManager().getPlugin(PLUGIN);
-        if (serverManager == null || !serverManager.isEnabled()) {
-            return null;
-        }
-        try {
-            Class<?> pictures = Class.forName(MENU_PICTURES, true, serverManager.getClass().getClassLoader());
-            return resultType.cast(pictures.getMethod(method, argumentType).invoke(null, argument));
-        } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException e) {
-            return null; // An older ServerManager
-        } catch (InvocationTargetException e) {
-            serverManager.getLogger().warning("MenuPictures." + method + " failed: " + e.getCause());
-            return null;
-        }
     }
 }

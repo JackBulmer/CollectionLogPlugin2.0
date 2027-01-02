@@ -814,8 +814,8 @@ public class AdminCommands implements CommandExecutor, TabCompleter {
         sender.sendMessage("§7  - Give an infinite lava bucket to a player");
         sender.sendMessage("§e/cl resethealth <player>");
         sender.sendMessage("§7  - Reset player's max health to 20 and revoke extra heart collections");
-        sender.sendMessage("§e/cl itembox <head|egg> <add|remove> <player>");
-        sender.sendMessage("§7  - Give or remove a player's Head Box or Egg Box (they can still take items out)");
+        sender.sendMessage("§e/cl itembox <egg|head|fish|tcg> <add|remove> <player>");
+        sender.sendMessage("§7  - Give or remove a player's Egg Box, Head Box, Fish Cooler or TCG Binder (they can still take items out)");
         sender.sendMessage("§e/cl randbox reset <player>");
         sender.sendMessage("§7  - Let a player open Random Item Boxes again before their 24 hours are over");
         sender.sendMessage("§e/cl cardtrader <spawn|despawn>");

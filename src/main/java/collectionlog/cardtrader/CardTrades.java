@@ -1,6 +1,7 @@
 package collectionlog.cardtrader;
 
 import collectionlog.CollectionLogPlugin;
+import collectionlog.utils.ServerManagerPictures;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.configuration.ConfigurationSection;
@@ -107,7 +108,7 @@ class CardTrades {
 
     /** Warns about cards ServerManager doesn't have. Only works once ServerManager has started. */
     void checkCards() {
-        if (!Bukkit.getPluginManager().isPluginEnabled(CardPictures.PLUGIN)) {
+        if (!Bukkit.getPluginManager().isPluginEnabled(ServerManagerPictures.PLUGIN)) {
             return;
         }
         for (CardTrade trade : trades) {

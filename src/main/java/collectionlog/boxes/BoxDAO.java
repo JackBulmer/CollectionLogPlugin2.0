@@ -68,39 +68,46 @@ final class BoxDAO {
         }
     }
 
-    /** @return whether automatic storing is on now, or empty if the box is locked */
-    static Optional<Boolean> toggleAutoStore(Connection conn, UUID playerId, BoxType box) throws SQLException {
-        try (PreparedStatement stmt = prepare(conn,
-                "UPDATE player_boxes SET auto_store = 1 - auto_store WHERE player_uuid = ? AND box = ?", playerId, box)) {
+    /** @return whether the switch is on now, or empty if the box is locked */
+    static Optional<Boolean> toggleAutoStore(Connection conn, UUID playerId, AutoStore autoStore) throws SQLException {
+        int value = autoStore.getValue();
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "UPDATE player_boxes SET auto_store = CASE WHEN (auto_store & ?) = 0 THEN auto_store + ?"
+                        + " ELSE auto_store - ? END WHERE player_uuid = ? AND box = ?")) {
+            stmt.setInt(1, value);
+            stmt.setInt(2, value);
+            stmt.setInt(3, value);
+            stmt.setString(4, playerId.toString());
+            stmt.setString(5, autoStore.getBox().getId());
             if (stmt.executeUpdate() == 0) {
                 return Optional.empty();
             }
         }
-        return isAutoStoring(conn, playerId, box);
+        return getAutoStoring(conn, playerId, autoStore.getBox()).map(autoStore::isOnIn);
     }
 
-    /** @return the player's boxes with automatic storing on */
-    static Set<BoxType> loadAutoStoring(Connection conn, UUID playerId) throws SQLException {
-        Set<BoxType> boxes = EnumSet.noneOf(BoxType.class);
+    /** @return the switches the player has on, in all boxes */
+    static Set<AutoStore> loadAutoStoring(Connection conn, UUID playerId) throws SQLException {
+        Set<AutoStore> switches = EnumSet.noneOf(AutoStore.class);
         for (BoxType box : BoxType.values()) {
-            if (isAutoStoring(conn, playerId, box).orElse(false)) {
-                boxes.add(box);
-            }
+            int saved = getAutoStoring(conn, playerId, box).orElse(0);
+            AutoStore.of(box).stream().filter(autoStore -> autoStore.isOnIn(saved)).forEach(switches::add);
         }
-        return boxes;
+        return switches;
     }
 
-    private static Optional<Boolean> isAutoStoring(Connection conn, UUID playerId, BoxType box) throws SQLException {
+    /** @return the saved number with all switches of the box, or empty if it is locked */
+    private static Optional<Integer> getAutoStoring(Connection conn, UUID playerId, BoxType box) throws SQLException {
         try (PreparedStatement stmt = prepare(conn,
                 "SELECT auto_store FROM player_boxes WHERE player_uuid = ? AND box = ?", playerId, box);
              ResultSet rs = stmt.executeQuery()) {
-            return rs.next() ? Optional.of(rs.getInt("auto_store") == 1) : Optional.empty();
+            return rs.next() ? Optional.of(rs.getInt("auto_store")) : Optional.empty();
         }
     }
 
     /** @return the box, or empty if it is locked and has nothing left to take out */
     static Optional<StoredBox> load(Connection conn, UUID playerId, BoxType box) throws SQLException {
-        boolean unlocked = isAutoStoring(conn, playerId, box).isPresent();
+        boolean unlocked = getAutoStoring(conn, playerId, box).isPresent();
         List<StoredType> stored = new ArrayList<>();
         try (PreparedStatement stmt = prepare(conn,
                 "SELECT signature, amount, item_data FROM player_box_items"
@@ -160,6 +167,36 @@ final class BoxDAO {
                     ? new TakeResult(taken, before - taken)
                     : new TakeResult(0, before);
         }
+    }
+
+    /**
+     * Puts back items that were taken. Their saved copy is still there, also when none were left.
+     *
+     * @return the type with its new amount
+     */
+    static StoredType putBack(Connection conn, UUID playerId, BoxType box, String signature, int amount) throws SQLException {
+        StoredType before = null;
+        try (PreparedStatement stmt = prepare(conn,
+                "SELECT amount, item_data FROM player_box_items WHERE player_uuid = ? AND box = ? AND signature = ?", playerId, box)) {
+            stmt.setString(3, signature);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    before = new StoredType(signature, rs.getLong("amount"), rs.getString("item_data"));
+                }
+            }
+        }
+        if (before == null) {
+            throw new SQLException(signature + " was never stored by " + playerId);
+        }
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "UPDATE player_box_items SET amount = amount + ? WHERE player_uuid = ? AND box = ? AND signature = ?")) {
+            stmt.setInt(1, amount);
+            stmt.setString(2, playerId.toString());
+            stmt.setString(3, box.getId());
+            stmt.setString(4, signature);
+            stmt.executeUpdate();
+        }
+        return new StoredType(signature, before.amount() + amount, before.itemData());
     }
 
     private static long getAmount(Connection conn, UUID playerId, BoxType box, String signature) throws SQLException {

@@ -18,16 +18,20 @@ import java.util.Objects;
 /** Decides whether an item can go in a box, and which type it is stored as. */
 class BoxItemChecker {
     /**
-     * @param signature the collection entry it is stored as, or null if it can't be stored
+     * @param signature what it is stored as, or null if it can't be stored. See {@link StoredKey}
+     * @param autoStore the switch that stores it automatically
      * @param copy      one of the item, to save
      * @param problem   why it can't be stored
      */
-    record Result(String signature, ItemStack copy, String problem) {
+    record Result(String signature, AutoStore autoStore, ItemStack copy, String problem) {
         boolean canStore() {
             return signature != null;
         }
     }
 
+    static final String CHANGED = "§cThis item has a custom name or extra data that would be lost, so it was not stored.";
+
+    private final PluginItemChecker pluginItems = new PluginItemChecker();
     private final CollectedItemTracker itemTracker;
     private final MobHeadDropListener mobHeads;
     private final PlayerPlacedItemTag playerPlacedTag;
@@ -47,28 +51,36 @@ class BoxItemChecker {
     Result check(BoxType box, ItemStack item) {
         String signature = findSignature(box, item);
         if (signature == null) {
-            return refuse("§cOnly " + box.getContents() + " from the collection log can go in here.");
+            return refuse("§cOnly " + box.getContents() + " can go in here.");
         }
 
         ItemStack copy = item.clone();
         copy.setAmount(1);
         playerPlacedTag.removeFrom(copy);
 
+        if (box == BoxType.FISH || box == BoxType.TCG) {
+            return pluginItems.check(box, signature, copy);
+        }
+
         ItemStack original = createOriginal(copy);
         if (original == null) {
             return refuse("§cThis head can't be checked right now, so it was not stored.");
         }
         if (!isUnchanged(copy, original)) {
-            return refuse("§cThis item has a custom name or extra data that would be lost, so it was not stored.");
+            return refuse(CHANGED);
         }
-        return new Result(signature, copy, null);
+        return new Result(signature, AutoStore.of(box).getFirst(), copy, null);
     }
 
-    private static Result refuse(String problem) {
-        return new Result(null, null, problem);
+    static Result refuse(String problem) {
+        return new Result(null, null, null, problem);
     }
 
     private String findSignature(BoxType box, ItemStack item) {
+        ExtraItem extra = PluginItemChecker.findExtra(box, item);
+        if (extra != null) {
+            return extra.getId();
+        }
         for (CollectionMatch match : itemTracker.findMatches(item)) {
             if (match.collection().getId().equals(box.getCollectionId())
                     && match.collection().getItems().contains(match.signature())) {
