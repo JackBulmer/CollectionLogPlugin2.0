@@ -6,13 +6,17 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.minecart.StorageMinecart;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.persistence.PersistentDataHolder;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
+
+import java.util.Comparator;
 
 /**
  * Decides whether a container was placed by a player or generated naturally.
@@ -29,6 +33,9 @@ public class ContainerOriginChecker {
         /** Not something that generates with loot: GUIs, hoppers, chest boats, ender chests, ... */
         IGNORED
     }
+
+    /** In blocks. The window has the minecart's own location, so this only needs to reach the minecart itself. */
+    private static final double MINECART_SEARCH_RANGE = 0.5;
 
     private final Plugin plugin;
     private final BlockOwnershipDAO blockOwnershipDAO;
@@ -70,10 +77,21 @@ public class ContainerOriginChecker {
         if (canGenerateNaturally(block.getType())) {
             return check(block);
         }
-        if (inventory.getHolder() instanceof StorageMinecart minecart) {
-            return isMarked(minecart) ? Origin.PLAYER_PLACED : Origin.NATURAL;
+        InventoryHolder holder = inventory.getHolder();
+        // Plugins that give every player their own loot, such as UniqueLoot, open a window without a holder
+        Entity container = holder == null ? findMinecart(location) : holder instanceof StorageMinecart minecart ? minecart : null;
+        if (container == null) {
+            return Origin.IGNORED;
         }
-        return Origin.IGNORED;
+        return isMarked(container) ? Origin.PLAYER_PLACED : Origin.NATURAL;
+    }
+
+    /** @return the chest minecart at this location, or null if there is none */
+    private static Entity findMinecart(Location location) {
+        return location.getWorld().getNearbyEntities(location, MINECART_SEARCH_RANGE, MINECART_SEARCH_RANGE, MINECART_SEARCH_RANGE,
+                        entity -> entity instanceof StorageMinecart).stream()
+                .min(Comparator.comparingDouble(minecart -> minecart.getLocation().distanceSquared(location)))
+                .orElse(null);
     }
 
     /**
