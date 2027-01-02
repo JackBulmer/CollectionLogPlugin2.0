@@ -6,9 +6,9 @@ public enum BoxType {
             "spawn eggs from the collection log", "\uE174\uE112\uE175"),
     HEAD("head", "Head Box", "headbox", "mob_heads", "guild_shop:head_box_ticket",
             "mob heads from the collection log", "\uE176\uE112\uE177"),
-    FISH("fish", "Fish Cooler", "fishcooler", "jb_fishing_plus", "guild_shop:fish_cooler_ticket",
+    FISH("fish", "Fish Cooler", "cooler", "jb_fishing_plus", "guild_shop:fish_cooler_ticket",
             "custom fish and bait", "\uE170\uE112\uE171"),
-    TCG("tcg", "TCG Binder", "tcgbinder", "tcg", "guild_shop:tcg_binder_ticket",
+    TCG("tcg", "TCG Binder", "binder", "tcg", "guild_shop:tcg_binder_ticket",
             "trading cards and card packs", "\uE172\uE112\uE173");
 
     private static final String TITLE_START = "\uE116§f";
