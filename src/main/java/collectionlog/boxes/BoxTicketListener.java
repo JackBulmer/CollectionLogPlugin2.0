@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 
-/** Right-clicking an Egg Box or Head Box Ticket unlocks that box for the player. */
+/** Right-clicking a box's ticket unlocks that box for the player. */
 class BoxTicketListener implements Listener {
     private final CollectionLogPlugin plugin;
     private final BoxManager boxManager;
@@ -74,7 +74,7 @@ class BoxTicketListener implements Listener {
         }
 
         tell(player, "§a" + box.getDisplayName() + " unlocked! Open it with §f/" + box.getCommand()
-                + "§a, or use §f/" + box.getCommand() + " auto§a to store " + box.getContents() + " automatically.");
+                + "§a. Turn on the AUTO switch in it to store " + box.getContents() + " automatically.");
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
     }
 

@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class BoxDAOTest {
@@ -63,17 +64,52 @@ public class BoxDAOTest {
     @Test
     public void lockedBoxCannotBeOpenedOrSwitchedToAuto() throws SQLException {
         assertEquals(Optional.empty(), BoxDAO.load(conn, player, BoxType.EGG));
-        assertEquals(Optional.empty(), BoxDAO.toggleAutoStore(conn, player, BoxType.EGG));
+        assertEquals(Optional.empty(), BoxDAO.toggleAutoStore(conn, player, AutoStore.EGGS));
     }
 
     @Test
     public void automaticStoringStartsOffAndIsSavedPerBox() throws SQLException {
         unlock(BoxType.EGG);
         unlock(BoxType.HEAD);
-        assertEquals(EnumSet.noneOf(BoxType.class), BoxDAO.loadAutoStoring(conn, player));
-        assertEquals(Optional.of(true), BoxDAO.toggleAutoStore(conn, player, BoxType.HEAD));
-        assertEquals(EnumSet.of(BoxType.HEAD), BoxDAO.loadAutoStoring(conn, player));
-        assertEquals(Optional.of(false), BoxDAO.toggleAutoStore(conn, player, BoxType.HEAD));
+        assertEquals(EnumSet.noneOf(AutoStore.class), BoxDAO.loadAutoStoring(conn, player));
+        assertEquals(Optional.of(true), BoxDAO.toggleAutoStore(conn, player, AutoStore.HEADS));
+        assertEquals(EnumSet.of(AutoStore.HEADS), BoxDAO.loadAutoStoring(conn, player));
+        assertEquals(Optional.of(false), BoxDAO.toggleAutoStore(conn, player, AutoStore.HEADS));
+    }
+
+    @Test
+    public void theTwoSwitchesOfABoxDontChangeEachOther() throws SQLException {
+        unlock(BoxType.FISH);
+        assertEquals(Optional.of(true), BoxDAO.toggleAutoStore(conn, player, AutoStore.BAIT));
+        assertEquals(EnumSet.of(AutoStore.BAIT), BoxDAO.loadAutoStoring(conn, player));
+        assertEquals(Optional.of(true), BoxDAO.toggleAutoStore(conn, player, AutoStore.FISH));
+        assertEquals(EnumSet.of(AutoStore.FISH, AutoStore.BAIT), BoxDAO.loadAutoStoring(conn, player));
+        assertEquals(Optional.of(false), BoxDAO.toggleAutoStore(conn, player, AutoStore.BAIT));
+        assertEquals(EnumSet.of(AutoStore.FISH), BoxDAO.loadAutoStoring(conn, player));
+    }
+
+    @Test
+    public void automaticStoringFromBeforeThereWereTwoSwitchesStaysOn() throws SQLException {
+        unlock(BoxType.EGG);
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("UPDATE player_boxes SET auto_store = 1");
+        }
+        assertEquals(EnumSet.of(AutoStore.EGGS), BoxDAO.loadAutoStoring(conn, player));
+        assertEquals(Optional.of(false), BoxDAO.toggleAutoStore(conn, player, AutoStore.EGGS));
+    }
+
+    @Test
+    public void takenItemsCanBePutBackWithTheirSavedCopy() throws SQLException {
+        unlock(BoxType.EGG);
+        add("copy", 5);
+        take(5);
+        assertEquals(new StoredType(COW, 3, "copy"), BoxDAO.putBack(conn, player, BoxType.EGG, COW, 3));
+        assertEquals(List.of(new StoredType(COW, 3, "copy")), contents());
+    }
+
+    @Test
+    public void itemsThatWereNeverStoredCannotBePutBack() {
+        assertThrows(SQLException.class, () -> BoxDAO.putBack(conn, player, BoxType.EGG, COW, 3));
     }
 
     @Test
@@ -92,13 +128,13 @@ public class BoxDAOTest {
     @Test
     public void givingARemovedBoxBackRestoresItWithAutomaticStoringOff() throws SQLException {
         unlock(BoxType.EGG);
-        BoxDAO.toggleAutoStore(conn, player, BoxType.EGG);
+        BoxDAO.toggleAutoStore(conn, player, AutoStore.EGGS);
         add("copy", 5);
         BoxDAO.lock(conn, player, BoxType.EGG);
         assertTrue(unlock(BoxType.EGG));
         assertTrue(BoxDAO.load(conn, player, BoxType.EGG).orElseThrow().unlocked());
         assertEquals(List.of(new StoredType(COW, 5, "copy")), contents());
-        assertEquals(EnumSet.noneOf(BoxType.class), BoxDAO.loadAutoStoring(conn, player));
+        assertEquals(EnumSet.noneOf(AutoStore.class), BoxDAO.loadAutoStoring(conn, player));
     }
 
     @Test

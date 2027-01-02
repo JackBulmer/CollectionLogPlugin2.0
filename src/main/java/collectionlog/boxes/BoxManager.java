@@ -4,6 +4,7 @@ import collectionlog.CollectionLogPlugin;
 import collectionlog.anticheat.ItemTrackingManager;
 import collectionlog.boxes.BoxDAO.StoredBox;
 import collectionlog.boxes.BoxDAO.StoredType;
+import collectionlog.collections.SpecialCollectionLoader;
 import collectionlog.database.DatabaseType;
 import collectionlog.utils.ItemCodec;
 import org.bukkit.Location;
@@ -16,12 +17,14 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,7 +51,7 @@ public class BoxManager {
 
     private final CollectionLogPlugin plugin;
     private final ItemTrackingManager itemTrackingManager;
-    private final Map<BoxType, Set<UUID>> autoStoring = new EnumMap<>(BoxType.class);
+    private final Map<AutoStore, Set<UUID>> autoStoring = new EnumMap<>(AutoStore.class);
     private final Queue<Runnable> results = new ConcurrentLinkedQueue<>();
     private final ExecutorService databaseThread = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "CollectionLog-Boxes");
@@ -60,8 +63,8 @@ public class BoxManager {
     public BoxManager(CollectionLogPlugin plugin) {
         this.plugin = plugin;
         this.itemTrackingManager = plugin.getItemTrackingManager();
-        for (BoxType box : BoxType.values()) {
-            autoStoring.put(box, new HashSet<>());
+        for (AutoStore autoStore : AutoStore.values()) {
+            autoStoring.put(autoStore, new HashSet<>());
         }
     }
 
@@ -106,7 +109,7 @@ public class BoxManager {
                 return;
             }
 
-            setAutoStoring(playerId, box, false);
+            AutoStore.of(box).forEach(autoStore -> setAutoStoring(playerId, autoStore, false));
             BoxMenu menu = getOpenMenu(playerId, box);
             if (menu != null) {
                 menu.setUnlocked(false);
@@ -125,36 +128,40 @@ public class BoxManager {
         });
     }
 
-    public void toggleAutoStore(Player player, BoxType box) {
+    void toggleAutoStore(Player player, AutoStore autoStore) {
         UUID playerId = player.getUniqueId();
-        run(conn -> BoxDAO.toggleAutoStore(conn, playerId, box), nowOn -> {
+        run(conn -> BoxDAO.toggleAutoStore(conn, playerId, autoStore), nowOn -> {
             Player target = plugin.getServer().getPlayer(playerId);
             if (target == null) {
                 return;
             }
             if (nowOn.isEmpty()) {
-                sendLocked(target, box);
+                sendLocked(target, autoStore.getBox());
                 return;
             }
-            setAutoStoring(playerId, box, nowOn.get());
-            target.sendMessage(nowOn.get()
-                    ? "§aAutomatic storing is on. " + capitalise(box.getContents()) + " you pick up go into your " + box.getDisplayName() + "."
-                    : "§eAutomatic storing is off for your " + box.getDisplayName() + ".");
+            setAutoStoring(playerId, autoStore, nowOn.get());
+            BoxMenu menu = getOpenMenu(playerId, autoStore.getBox());
+            if (menu != null) {
+                menu.draw(); // The switch in the menu shows the change
+                return;
+            }
+            target.sendMessage((nowOn.get() ? "§aAutomatic storing is on. " : "§eAutomatic storing is off. ")
+                    + autoStore.describeForChat(nowOn.get()));
         }, error -> {
             logError("switch automatic storing for " + playerId, error);
             tell(playerId, "§cSomething went wrong. Please try again.");
         });
     }
 
-    public boolean isAutoStoring(UUID playerId, BoxType box) {
-        return autoStoring.get(box).contains(playerId);
+    boolean isAutoStoring(UUID playerId, AutoStore autoStore) {
+        return autoStoring.get(autoStore).contains(playerId);
     }
 
     /** Call when a player joins. */
     public void loadPlayer(UUID playerId) {
-        run(conn -> BoxDAO.loadAutoStoring(conn, playerId), boxes -> {
+        run(conn -> BoxDAO.loadAutoStoring(conn, playerId), switches -> {
             if (plugin.getServer().getPlayer(playerId) != null) {
-                boxes.forEach(box -> setAutoStoring(playerId, box, true));
+                switches.forEach(autoStore -> setAutoStoring(playerId, autoStore, true));
             }
         }, error -> logError("load the boxes of " + playerId, error));
     }
@@ -164,11 +171,11 @@ public class BoxManager {
         autoStoring.values().forEach(players -> players.remove(playerId));
     }
 
-    private void setAutoStoring(UUID playerId, BoxType box, boolean on) {
+    private void setAutoStoring(UUID playerId, AutoStore autoStore, boolean on) {
         if (on) {
-            autoStoring.get(box).add(playerId);
+            autoStoring.get(autoStore).add(playerId);
         } else {
-            autoStoring.get(box).remove(playerId);
+            autoStoring.get(autoStore).remove(playerId);
         }
     }
 
@@ -193,19 +200,24 @@ public class BoxManager {
     }
 
     private BoxMenu createMenu(UUID playerId, BoxType box, StoredBox stored) {
-        BoxMenu menu = new BoxMenu(box, plugin.getSpecialCollectionLoader().getSpecialCollection(box.getCollectionId()),
-                stored.unlocked(), isAutoStoring(playerId, box));
+        SpecialCollectionLoader collections = plugin.getSpecialCollectionLoader();
+        BoxMenu menu = new BoxMenu(box, collections.getSpecialCollection(box.getCollectionId()), collections::getRarity,
+                stored.unlocked(), autoStore -> isAutoStoring(playerId, autoStore));
         for (StoredType type : stored.types()) {
-            ItemStack item = null;
-            try {
-                item = ItemCodec.fromText(type.itemData());
-            } catch (IOException e) {
-                logError("read the saved " + type.signature() + " of " + playerId, e);
-            }
-            menu.setStored(type.signature(), type.amount(), item);
+            menu.setStored(type.signature(), type.amount(), readItem(playerId, type));
         }
         menu.draw();
         return menu;
+    }
+
+    /** @return the saved copy of the item, or null if it can't be read */
+    private ItemStack readItem(UUID playerId, StoredType type) {
+        try {
+            return ItemCodec.fromText(type.itemData());
+        } catch (IOException e) {
+            logError("read the saved " + type.signature() + " of " + playerId, e);
+            return null;
+        }
     }
 
     private void updateOpenMenu(UUID playerId, BoxType box, String signature, long amount, ItemStack item) {
@@ -351,6 +363,40 @@ public class BoxManager {
         return items;
     }
 
+    // ── For other plugins, through BoxAccess ──────────────────────────────────
+
+    CompletableFuture<Map<String, Long>> getAmounts(UUID playerId, BoxType box) {
+        CompletableFuture<Map<String, Long>> answer = new CompletableFuture<>();
+        run(conn -> BoxDAO.load(conn, playerId, box), stored -> {
+            Map<String, Long> amounts = new HashMap<>();
+            stored.ifPresent(found -> found.types().forEach(type -> amounts.put(type.signature(), type.amount())));
+            answer.complete(amounts);
+        }, answer::completeExceptionally);
+        return answer;
+    }
+
+    /** @return how many were really taken */
+    CompletableFuture<Integer> takeForPlugin(UUID playerId, BoxType box, String signature, int amount) {
+        CompletableFuture<Integer> answer = new CompletableFuture<>();
+        run(conn -> BoxDAO.take(conn, playerId, box, signature, amount), result -> {
+            updateOpenMenu(playerId, box, signature, result.left(), null);
+            answer.complete(result.taken());
+        }, answer::completeExceptionally);
+        return answer;
+    }
+
+    CompletableFuture<Void> putBackForPlugin(UUID playerId, BoxType box, String signature, int amount) {
+        CompletableFuture<Void> answer = new CompletableFuture<>();
+        run(conn -> BoxDAO.putBack(conn, playerId, box, signature, amount), type -> {
+            updateOpenMenu(playerId, box, signature, type.amount(), readItem(playerId, type));
+            answer.complete(null);
+        }, error -> {
+            logError("put back " + amount + " " + signature + " for " + playerId, error);
+            answer.completeExceptionally(error);
+        });
+        return answer;
+    }
+
     // ── Database thread ───────────────────────────────────────────────────────
 
     /** Does the work on the database thread, then calls onDone or onError on the main thread. */
@@ -436,9 +482,5 @@ public class BoxManager {
 
     private void logError(String action, Exception error) {
         plugin.getLogger().log(Level.SEVERE, "Failed to " + action, error);
-    }
-
-    private static String capitalise(String text) {
-        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 }

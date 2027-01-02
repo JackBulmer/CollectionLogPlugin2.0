@@ -37,17 +37,28 @@ class BoxGUI implements Listener {
         }
 
         int slot = event.getRawSlot();
-        if (slot >= BoxMenu.SIZE) {
+        if (slot >= BoxLayout.SIZE) {
             switch (event.getClick()) {
                 case LEFT, RIGHT, SHIFT_LEFT, SHIFT_RIGHT -> storeClickedStack(player, menu, event);
                 default -> { }
             }
-        } else if (slot == BoxMenu.PREVIOUS_SLOT) {
+        } else if (menu.isPreviousButton(slot)) {
             menu.changePage(-1);
-        } else if (slot == BoxMenu.NEXT_SLOT) {
+        } else if (slot == BoxLayout.NEXT_SLOT) {
             menu.changePage(1);
+        } else if (slot == BoxLayout.SWITCH_SLOT || slot == BoxLayout.SWITCH_END_SLOT) {
+            clickSwitch(player, menu, event.getClick());
+        } else if (menu.getTab(slot) != null) {
+            menu.openTab(menu.getTab(slot));
         } else {
             takeFromBox(player, menu, menu.getType(slot), event.getClick());
+        }
+    }
+
+    /** A double click also counts as a normal click, so only those are used. */
+    private void clickSwitch(Player player, BoxMenu menu, ClickType click) {
+        if (menu.isUnlocked() && (click == ClickType.LEFT || click == ClickType.RIGHT)) {
+            boxManager.toggleAutoStore(player, menu.getAutoStore());
         }
     }
 
