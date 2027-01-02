@@ -42,6 +42,7 @@ final class Exchange {
     /**
      * Works out a trade without changing anything.
      *
+     * @param price  how many carried cards it takes. Any from the Binder come on top
      * @param reward what the player gets, or null if it could not be made
      */
     static Exchange plan(Player player, CardTrade trade, int price, ItemStack reward) {

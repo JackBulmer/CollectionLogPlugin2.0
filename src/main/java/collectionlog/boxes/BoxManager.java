@@ -327,7 +327,8 @@ public class BoxManager {
         });
     }
 
-    private void putBack(UUID playerId, Location location, BoxType box, String signature, ItemStack copy, int amount) {
+    /** Puts items back. If that fails, the player gets them, or they are left at the location. */
+    public void putBack(UUID playerId, Location location, BoxType box, String signature, ItemStack copy, int amount) {
         try {
             store(playerId, location, box, signature, copy, ItemCodec.toText(copy), amount);
         } catch (IOException e) {
@@ -363,7 +364,27 @@ public class BoxManager {
         return items;
     }
 
-    // ── For other plugins, through BoxAccess ──────────────────────────────────
+    // ── For the card trader, and for other plugins through BoxAccess ──────────
+
+    /** @param item a copy of the item */
+    public record StoredItem(long amount, ItemStack item) {
+    }
+
+    /** What a player has in a box. Anything that can't be read is left out. */
+    public CompletableFuture<Map<String, StoredItem>> getContents(UUID playerId, BoxType box) {
+        CompletableFuture<Map<String, StoredItem>> answer = new CompletableFuture<>();
+        run(conn -> BoxDAO.load(conn, playerId, box), stored -> {
+            Map<String, StoredItem> contents = new HashMap<>();
+            stored.ifPresent(found -> found.types().forEach(type -> {
+                ItemStack item = readItem(playerId, type);
+                if (item != null) {
+                    contents.put(type.signature(), new StoredItem(type.amount(), item));
+                }
+            }));
+            answer.complete(contents);
+        }, answer::completeExceptionally);
+        return answer;
+    }
 
     CompletableFuture<Map<String, Long>> getAmounts(UUID playerId, BoxType box) {
         CompletableFuture<Map<String, Long>> answer = new CompletableFuture<>();
@@ -375,8 +396,8 @@ public class BoxManager {
         return answer;
     }
 
-    /** @return how many were really taken */
-    CompletableFuture<Integer> takeForPlugin(UUID playerId, BoxType box, String signature, int amount) {
+    /** @return how many were really taken. They are out of the box then, so use them or put them back */
+    public CompletableFuture<Integer> take(UUID playerId, BoxType box, String signature, int amount) {
         CompletableFuture<Integer> answer = new CompletableFuture<>();
         run(conn -> BoxDAO.take(conn, playerId, box, signature, amount), result -> {
             updateOpenMenu(playerId, box, signature, result.left(), null);
@@ -385,7 +406,7 @@ public class BoxManager {
         return answer;
     }
 
-    CompletableFuture<Void> putBackForPlugin(UUID playerId, BoxType box, String signature, int amount) {
+    CompletableFuture<Void> putBack(UUID playerId, BoxType box, String signature, int amount) {
         CompletableFuture<Void> answer = new CompletableFuture<>();
         run(conn -> BoxDAO.putBack(conn, playerId, box, signature, amount), type -> {
             updateOpenMenu(playerId, box, signature, type.amount(), readItem(playerId, type));

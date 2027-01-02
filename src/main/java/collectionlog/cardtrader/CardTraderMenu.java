@@ -63,13 +63,15 @@ class CardTraderMenu implements InventoryHolder {
     private Tab tab = Tab.ALL;
     private CardTrade chosen;
     private int page;
-    /** What the player was carrying when the menu was last drawn. */
+    private BinderCards binder;
+    /** What the player had when the menu was last drawn. */
     private CardStock stock;
     private List<CardTrade> shown;
 
-    CardTraderMenu(CardTrader trader, Player player) {
+    CardTraderMenu(CardTrader trader, Player player, BinderCards binder) {
         this.trader = trader;
         this.player = player;
+        this.binder = binder;
     }
 
     /** Shows the menu, or draws it again. The window only opens again when the background changes. */
@@ -89,6 +91,18 @@ class CardTraderMenu implements InventoryHolder {
         }
     }
 
+    /** Draws the menu again after the Binder was read, if it is still open. */
+    void refresh(BinderCards binder) {
+        this.binder = binder;
+        if (isOpen()) {
+            open();
+        }
+    }
+
+    Player getPlayer() {
+        return player;
+    }
+
     boolean isOpen() {
         return inventory != null && player.getOpenInventory().getTopInventory().getHolder() == this;
     }
@@ -106,7 +120,7 @@ class CardTraderMenu implements InventoryHolder {
     // ── Drawing ───────────────────────────────────────────────────────────────
 
     private void draw() {
-        stock = new CardStock(player);
+        stock = new CardStock(player, binder);
         shown = findShown();
         int pages = AlbumLayout.pages(shown.size(), chosen != null);
         page = Math.min(page, pages - 1);
@@ -152,7 +166,7 @@ class CardTraderMenu implements InventoryHolder {
     private ItemStack albumCard(CardTrade trade) {
         int owned = stock.count(trade);
         ItemStack card = owned > 0 ? CardPictures.withAmount(CardPictures.card(trade), owned) : CardPictures.shadow(trade);
-        List<String> lore = cardLore(trade, owned);
+        List<String> lore = cardLore(trade);
         lore.add("");
         lore.add("§eClick to see more");
         return CardPictures.describe(card, cardName(trade), lore);
@@ -162,15 +176,19 @@ class CardTraderMenu implements InventoryHolder {
         return "§6" + trade.mainCard().name();
     }
 
-    private List<String> cardLore(CardTrade trade, int owned) {
+    private List<String> cardLore(CardTrade trade) {
         List<String> lore = new ArrayList<>();
-        lore.add("§7You have: §e" + owned);
+        lore.add(stockLine(trade));
         for (RewardType type : RewardType.values()) {
             if (trade.reward(type) != null) {
                 lore.add("§7" + type.getDisplayName() + ": §e" + cards(trader.getPrices().get(trade, type)));
             }
         }
         return lore;
+    }
+
+    private String stockLine(CardTrade trade) {
+        return "§7You have: " + stock.describe(List.of(trade));
     }
 
     private void drawTabs(List<Integer> readyPlaces) {
@@ -196,7 +214,7 @@ class CardTraderMenu implements InventoryHolder {
 
         int total = stock.count(trader.getTrades());
         set(TOTAL_SLOT, CardPictures.describe(CardPictures.withAmount(CardPictures.paper(CardPictures.CARD_PACK), total),
-                "§6Your Cards", List.of("§7Cards you can trade: §e" + total)), null);
+                "§6Your Cards", List.of("§7Cards you can trade: " + stock.describe(trader.getTrades()))), null);
 
         if (page > 0) {
             set(PREVIOUS_SLOT, CardPictures.describe(CardPictures.paper(CardPictures.PREVIOUS), "§6Previous Page", List.of()),
@@ -213,26 +231,29 @@ class CardTraderMenu implements InventoryHolder {
 
         int owned = stock.count(chosen);
         String name = cardName(chosen);
-        List<String> lore = cardLore(chosen, owned);
+        List<String> lore = cardLore(chosen);
         set(BIG_PICTURE_SLOT, CardPictures.describe(CardPictures.big(chosen), name, lore), null);
         set(OWNED_SLOT, CardPictures.describe(CardPictures.withAmount(CardPictures.trader("blank"), owned), name, lore), null);
 
-        drawButton(HEAD_BUTTON_SLOT, RewardType.HEAD, owned);
-        drawButton(EGG_BUTTON_SLOT, RewardType.EGG, owned);
+        drawButton(HEAD_BUTTON_SLOT, RewardType.HEAD);
+        drawButton(EGG_BUTTON_SLOT, RewardType.EGG);
     }
 
     /** Four slots with the same text that do the same: the price, the card, the reward and the end of the button. */
-    private void drawButton(int firstSlot, RewardType type, int owned) {
+    private void drawButton(int firstSlot, RewardType type) {
         if (chosen.reward(type) == null) {
             return;
         }
         CardTrade trade = chosen;
         int price = trader.getPrices().get(trade, type);
         ItemStack reward = trader.getRewards().create(trade, type);
-        Exchange.Problem problem = Exchange.plan(player, trade, price, reward).getProblem();
+        // Carried cards are used first, then the Binder
+        Exchange.Problem problem = stock.count(trade) < price
+                ? Exchange.Problem.NOT_ENOUGH_CARDS
+                : Exchange.plan(player, trade, Math.min(price, stock.countCarried(trade)), reward).getProblem();
 
         String name = (problem == null ? "§a" : "§c") + "Trade: " + trade.mob() + " " + type.getDisplayName();
-        List<String> lore = new ArrayList<>(List.of("§7Cost: §e" + cards(price), "§7You have: §e" + owned));
+        List<String> lore = new ArrayList<>(List.of("§7Cost: §e" + cards(price), stockLine(trade)));
         if (problem != null) {
             lore.add("§c" + problem.getMessage());
         }
@@ -244,10 +265,8 @@ class CardTraderMenu implements InventoryHolder {
                 reward != null ? reward : CardPictures.trader("blank"),
                 CardPictures.trader("blank"));
         for (int i = 0; i < icons.size(); i++) {
-            set(firstSlot + i, CardPictures.describe(icons.get(i), name, lore), () -> {
-                trader.trade(player, trade, type);
-                open();
-            });
+            set(firstSlot + i, CardPictures.describe(icons.get(i), name, lore),
+                    () -> trader.getTrading().trade(this, player, trade, type));
         }
     }
 
