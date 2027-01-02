@@ -210,7 +210,10 @@ public class MobHeadDropListener implements Listener {
                 return Optional.empty();
             }
             Optional<ActiveMob> mythicMob = mythicBukkit.getMobManager().getActiveMob(entity.getUniqueId());
-            return mythicMob.map(activeMob -> activeMob.getType().getInternalName());
+            // MythicMobs also counts normal mobs that only got other health or damage, such as in its
+            // VanillaMobs.yml. Those have the name of their entity type, and drop what normal mobs drop
+            return mythicMob.map(activeMob -> activeMob.getType().getInternalName())
+                    .filter(internalName -> !internalName.equals(entity.getType().name()));
         } catch (Exception e) {
             if (plugin.getConfig().getBoolean("plugin.debug", false)) {
                 plugin.getLogger().log(Level.WARNING, "Failed to check MythicMobs mob status", e);
