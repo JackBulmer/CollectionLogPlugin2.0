@@ -2,9 +2,7 @@ package collectionlog.cardtrader;
 
 import collectionlog.CollectionLogPlugin;
 import collectionlog.listeners.MobHeadDropListener;
-import collectionlog.utils.CollectedItemTracker;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 
@@ -14,12 +12,14 @@ public class CardTrader {
     private final TradeRewards rewards;
     private final CardTrades trades;
     private final TradePrices prices;
+    private final CardTrading trading;
 
     public CardTrader(CollectionLogPlugin plugin, MobHeadDropListener drops) {
         this.plugin = plugin;
         this.rewards = new TradeRewards(drops);
         this.trades = new CardTrades(plugin, rewards);
         this.prices = new TradePrices((path, fallback) -> plugin.getConfig().getInt(path, fallback));
+        this.trading = new CardTrading(plugin, prices, rewards);
         trades.load();
         plugin.getServer().getPluginManager().registerEvents(new CardTraderListener(plugin, this), plugin);
         // ServerManager may start after this plugin
@@ -59,19 +59,7 @@ public class CardTrader {
         return rewards;
     }
 
-    /** Takes the cards, gives the reward and counts it for the collection, or tells the player why not. */
-    void trade(Player player, CardTrade trade, RewardType type) {
-        int price = prices.get(trade, type);
-        ItemStack reward = rewards.create(trade, type);
-        Exchange exchange = Exchange.plan(player, trade, price, reward);
-        if (exchange.getProblem() != null) {
-            player.sendMessage("§c" + exchange.getProblem().getMessage() + ".");
-            return;
-        }
-        exchange.carryOut();
-        // The pickup check never sees an item that is put straight into the inventory
-        new CollectedItemTracker(plugin).track(player, reward);
-        player.sendMessage("§aYou got §e" + trade.mob() + " " + type.getDisplayName() + " §afor §e" + price + " "
-                + trade.mainCard().name() + (price == 1 ? "" : "s") + "§a!");
+    CardTrading getTrading() {
+        return trading;
     }
 }

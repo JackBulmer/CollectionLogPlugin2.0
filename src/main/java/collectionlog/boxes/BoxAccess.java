@@ -33,14 +33,14 @@ public final class BoxAccess {
     public static CompletableFuture<Integer> take(UUID playerId, String boxId, String item, int amount) {
         return use(boxId, (boxes, box) -> amount < 1
                 ? CompletableFuture.completedFuture(0)
-                : boxes.takeForPlugin(playerId, box, item, amount));
+                : boxes.take(playerId, box, item, amount));
     }
 
     /** Puts back items that were taken with {@link #take}. Also works when the player has left. */
     public static CompletableFuture<Void> putBack(UUID playerId, String boxId, String item, int amount) {
         return use(boxId, (boxes, box) -> amount < 1
                 ? CompletableFuture.completedFuture(null)
-                : boxes.putBackForPlugin(playerId, box, item, amount));
+                : boxes.putBack(playerId, box, item, amount));
     }
 
     @FunctionalInterface

@@ -6,7 +6,7 @@ package collectionlog.boxes;
  * <p>The same fish, card or pack can be made by two plugins, which then don't stack. The less usual one is
  * saved apart, with its maker behind a #, so players always get back exactly what they put in.</p>
  */
-final class StoredKey {
+public final class StoredKey {
     private static final char SEPARATOR = '#';
 
     private StoredKey() {
@@ -17,7 +17,7 @@ final class StoredKey {
     }
 
     /** Removes the maker, if there is one. */
-    static String getType(String key) {
+    public static String getType(String key) {
         int separator = key.lastIndexOf(SEPARATOR);
         return separator < 0 ? key : key.substring(0, separator);
     }

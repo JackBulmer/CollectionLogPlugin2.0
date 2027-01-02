@@ -27,7 +27,7 @@ class CardTraderListener implements Listener {
         event.setCancelled(true);
         // The same click also comes in for the off hand
         if (event.getHand() == EquipmentSlot.HAND) {
-            new CardTraderMenu(trader, event.getPlayer()).open();
+            trader.getTrading().openMenu(trader, event.getPlayer());
         }
     }
 
@@ -62,9 +62,9 @@ class CardTraderListener implements Listener {
         if (action == null) {
             return;
         }
-        // Menus can't be opened or closed during the click itself
+        // Menus can't be opened or closed during the click itself. Clicks during a trade are ignored
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (menu.isOpen()) {
+            if (menu.isOpen() && !trader.getTrading().isBusy(menu.getPlayer())) {
                 action.run();
             }
         });
