@@ -103,13 +103,13 @@ commands:
     description: Open your Head Box, or switch automatic storing on or off
     usage: /headbox [auto]
 
-  fishcooler:
+  cooler:
     description: Open your Fish Cooler, or switch automatic storing on or off
-    usage: /fishcooler [auto <fish|bait>]
+    usage: /cooler [auto <fish|bait>]
 
-  tcgbinder:
+  binder:
     description: Open your TCG Binder, or switch automatic storing on or off
-    usage: /tcgbinder [auto <cards|packs>]
+    usage: /binder [auto <cards|packs>]
 
   hub:
     description: Teleport to the server hub

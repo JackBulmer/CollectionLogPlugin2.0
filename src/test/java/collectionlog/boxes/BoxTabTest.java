@@ -103,7 +103,7 @@ public class BoxTabTest {
         }
         assertTrue(AutoStore.PACKS.isOnIn(3) && AutoStore.PACKS.isOnIn(2) && !AutoStore.PACKS.isOnIn(1));
         assertEquals("/eggbox auto", AutoStore.EGGS.getCommand());
-        assertEquals("/tcgbinder auto packs", AutoStore.PACKS.getCommand());
+        assertEquals("/binder auto packs", AutoStore.PACKS.getCommand());
         assertEquals("Bait you pick up goes into your inventory.", AutoStore.BAIT.describe(false));
     }
 

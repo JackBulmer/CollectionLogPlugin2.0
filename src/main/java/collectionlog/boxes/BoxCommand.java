@@ -10,7 +10,7 @@ import java.util.Locale;
 
 /**
  * Opens a box, such as /eggbox. Adding "auto" switches automatic storing on or off. A box with more than one
- * switch also needs to know which: /fishcooler auto bait.
+ * switch also needs to know which: /cooler auto bait.
  */
 class BoxCommand implements TabExecutor {
     static final String AUTO = "auto";
